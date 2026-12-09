@@ -1,0 +1,1403 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#241f5e">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>Medicora — Layanan Kesehatan Jiwa Digital</title>
+<style>
+:root{--ink:#1d1b3f;--vio:#6a5acd;--vio2:#ece9fb;--teal:#1fa89b;--teal2:#dcf4f0;--rose:#e5647a;--rose2:#fde8ec;--amb:#e9a23b;--amb2:#fdf1dc;--grn:#4cae7c;--grn2:#e1f4e9;--bg:#f5f3fa;--line:#e6e2f3;--mut:#756f96;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;line-height:1.5}
+h1,h2,h3{margin:0;font-family:Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+button{font-family:inherit}
+
+/* ===== LOGIN SCREEN ===== */
+#loginScreen{position:fixed;inset:0;background:linear-gradient(135deg,#1a1540,#2d2470 50%,#1a6b73);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+#loginScreen.hidden{display:none}
+.login-box{background:#fff;border-radius:28px;padding:40px 36px;width:min(460px,100%);box-shadow:0 30px 80px #0005;animation:in .4s ease}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px;justify-content:center}
+.login-logo .ic{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#9d8cff,#3fd6c4);display:grid;place-items:center;font-size:26px}
+.login-logo span{font-family:Georgia,serif;font-size:30px;font-weight:700;color:var(--ink)}
+.login-logo small{display:block;font-family:"Segoe UI",sans-serif;font-size:11px;font-weight:400;letter-spacing:.12em;color:var(--mut);text-transform:uppercase;margin-top:-4px}
+.login-tabs{display:flex;gap:0;background:var(--bg);border-radius:14px;padding:4px;margin-bottom:24px}
+.login-tabs button{flex:1;padding:10px;border:0;background:none;border-radius:11px;font-size:14px;font-weight:600;cursor:pointer;color:var(--mut);transition:.2s}
+.login-tabs button.on{background:#fff;color:var(--vio);box-shadow:0 2px 8px #3a2f8a18}
+.login-title{text-align:center;margin-bottom:6px;font-size:22px}
+.login-sub{text-align:center;color:var(--mut);font-size:13.5px;margin-bottom:22px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.form-group input, .form-group select{width:100%;padding:13px 15px;border:1.5px solid var(--line);border-radius:13px;font:inherit;outline:0;font-size:14.5px;transition:.2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--vio);box-shadow:0 0 0 3px #6a5acd22}
+.login-hint{background:var(--vio2);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:12.5px;color:var(--vio)}
+.login-hint b{display:block;margin-bottom:6px}
+.login-hint code{background:#fff;padding:2px 7px;border-radius:6px;font-family:monospace;font-size:12px;margin:0 2px}
+.btn-login{width:100%;padding:14px;background:linear-gradient(135deg,var(--vio),#4a3db3);color:#fff;border:0;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;transition:.2s;margin-top:4px}
+.btn-login:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.login-err{background:var(--rose2);color:#8e2f43;border-radius:10px;padding:10px 13px;font-size:13px;margin-bottom:12px;display:none}
+.login-err.show{display:block}
+
+/* ===== SIDEBAR ===== */
+.side{position:fixed;inset:0 auto 0 0;width:250px;background:linear-gradient(170deg,#241f5e,#33297f 55%,#1b6f77);color:#fff;padding:22px 14px;display:flex;flex-direction:column;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;padding:6px 10px 22px;font-family:Georgia,serif;font-size:25px;font-weight:700}
+.logo i{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#9d8cff,#3fd6c4);display:grid;place-items:center;font-style:normal;font-size:19px}
+.logo small{display:block;font-family:"Segoe UI",sans-serif;font-size:10px;font-weight:400;letter-spacing:.14em;color:#b9b4e6;text-transform:uppercase;margin-top:-4px}
+.nav{flex:1;overflow:auto}
+.nav button{display:flex;gap:11px;align-items:center;width:100%;background:none;border:0;color:#cfcaf2;text-align:left;padding:11px 13px;border-radius:12px;margin:2px 0;cursor:pointer;font-size:14.5px;transition:.2s}
+.nav button:hover{background:#ffffff14;color:#fff}
+.nav button.on{background:#ffffff26;color:#fff;font-weight:600;box-shadow:inset 3px 0 0 #6ff0df}
+.nav button.sos{margin-top:8px;background:#e5647a2e;color:#ffd5dc}
+.nav button.sos.on,.nav button.sos:hover{background:#e5647a;color:#fff}
+.user-card{margin:0 0 10px;padding:12px;border-radius:14px;background:#ffffff14;display:flex;align-items:center;gap:10px}
+.user-card .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:700;flex-shrink:0}
+.user-card .av.user-av{background:linear-gradient(135deg,#9d8cff,#3fd6c4)}
+.user-card .av.doc-av{background:linear-gradient(135deg,#1fa89b,#4cae7c)}
+.user-card-info{flex:1;min-width:0}
+.user-card-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-card-role{font-size:11px;color:#b9b4e6}
+.logout-btn{display:flex;gap:8px;align-items:center;width:100%;background:none;border:0;color:#ffd5dc;text-align:left;padding:10px 13px;border-radius:12px;cursor:pointer;font-size:13.5px;transition:.2s;margin-top:4px}
+.logout-btn:hover{background:#e5647a3a;color:#fff}
+.priv{font-size:11.5px;color:#b9b4e6;padding:12px;border-top:1px solid #ffffff1f}
+
+/* ===== MAIN APP ===== */
+.main{margin-left:250px;padding:26px 30px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px}
+.top h1{font-size:28px}.top small{color:var(--mut)}
+.badge{background:#fff;border:1px solid var(--line);padding:9px 14px;border-radius:20px;font-weight:600;color:var(--vio)}
+.strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--rose2);border:1px solid #f6c5cf;color:#8e2f43;padding:10px 16px;border-radius:14px;font-size:13.5px;margin-bottom:18px}
+.strip button{background:var(--rose);color:#fff;border:0;border-radius:10px;padding:7px 13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.page{display:none;animation:in .35s ease}.page.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 6px 24px #3a2f8a0d}
+.card h3{font-size:19px;margin-bottom:4px}
+.mut{color:var(--mut);font-size:14px}
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:34px;color:#fff;background:radial-gradient(circle at 85% 20%,#3fd6c455,transparent 40%),radial-gradient(circle at 10% 110%,#b69cff66,transparent 45%),linear-gradient(135deg,#251f66,#4a3db3 60%,#2a8f9a)}
+.hero h2{font-size:34px;margin-bottom:8px}.hero p{color:#e2defa;max-width:620px;margin:0 0 18px}
+.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;border:1px solid #ffffff2e;box-shadow:0 0 0 40px #ffffff0a,0 0 0 90px #ffffff07}
+.btn{border:0;background:var(--vio);color:#fff;padding:11px 18px;border-radius:12px;font-weight:600;cursor:pointer;font-size:14px;transition:.2s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn.teal{background:var(--teal)}.btn.light{background:var(--vio2);color:var(--vio)}.btn.white{background:#fff;color:#33297f}.btn.rose{background:var(--rose)}
+.btn.sm{padding:7px 12px;font-size:13px}.btn.grn{background:var(--grn)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+.stat{display:flex;gap:13px;align-items:center}
+.stat .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px}
+.stat b{font-size:24px;font-family:Georgia,serif;display:block;line-height:1.1}.stat span{font-size:12.5px;color:var(--mut)}
+.cols{display:grid;grid-template-columns:1.7fr 1fr;gap:16px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.moods{display:flex;gap:10px;margin:14px 0 4px;flex-wrap:wrap}
+.mood{flex:1;min-width:70px;background:var(--bg);border:2px solid transparent;border-radius:16px;padding:12px 6px;cursor:pointer;text-align:center;transition:.2s}
+.mood:hover{transform:translateY(-3px);border-color:var(--vio);background:#fff}
+.mood .e{font-size:32px;display:block}.mood span{font-size:12px;color:var(--mut)}
+.mood.on{border-color:var(--vio);background:var(--vio2)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{border:0;background:#eeebf8;color:#4b4378;padding:8px 14px;border-radius:20px;cursor:pointer;font-size:13.5px;transition:.2s}
+.chip:hover{background:#e0dbf5}.chip.on{background:var(--vio);color:#fff}
+.tag{display:inline-block;font-size:12px;padding:4px 10px;border-radius:20px;background:var(--vio2);color:var(--vio);font-weight:600}
+.tag.teal{background:var(--teal2);color:#12786e}.tag.grn{background:var(--grn2);color:#2d7d52}.tag.amb{background:var(--amb2);color:#a06a12}.tag.rose{background:var(--rose2);color:#b43a52}
+.ring{position:relative;width:130px;height:130px;margin:6px auto}
+.ring svg{transform:rotate(-90deg)}.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font-size:30px;font-family:Georgia,serif;line-height:1}.ring small{color:var(--mut);font-size:11.5px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.tile{cursor:pointer;transition:.25s}.tile:hover{transform:translateY(-4px);border-color:#b9aef0}
+.tile .ic{font-size:30px}.tile h3{font-size:16px;margin:6px 0 2px}
+input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;outline:0;background:#fff;margin:6px 0}
+input:focus,textarea:focus,select:focus{border-color:var(--vio);box-shadow:0 0 0 3px #6a5acd22}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+/* chat */
+.chatwrap{display:grid;grid-template-columns:1fr 290px;gap:16px}
+.chatcard{display:flex;flex-direction:column;height:calc(100vh - 210px);min-height:480px;padding:0;overflow:hidden}
+.chathead{display:flex;gap:12px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#f3f0ff,#effaf8)}
+.kora{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#8f7cff,#35d1c0);display:grid;place-items:center;font-size:22px;box-shadow:0 0 0 4px #fff,0 0 0 5px #d9d2fb;flex-shrink:0}
+.online{display:inline-block;width:8px;height:8px;background:var(--grn);border-radius:50%;margin-right:5px}
+.msgs{flex:1;overflow:auto;padding:20px;background:#faf9fe;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:78%;padding:12px 15px;border-radius:18px;font-size:14.5px;animation:in .3s}
+.msg.ai{background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.me{background:linear-gradient(135deg,#6a5acd,#5546b8);color:#fff;margin-left:auto;border-bottom-right-radius:5px}
+.msg .acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.crisis{background:var(--rose2);border:1px solid #f6c5cf;border-radius:12px;padding:12px;margin-top:10px;color:#8e2f43}
+.typing span{display:inline-block;width:7px;height:7px;background:#b4acd9;border-radius:50%;margin:0 2px;animation:bl 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+.chatin{display:flex;gap:9px;padding:14px;border-top:1px solid var(--line);background:#fff}
+.chatin input{margin:0;flex:1}
+.quick{padding:0 14px 10px;background:#fff;display:flex;gap:7px;overflow-x:auto}
+.quick .chip{white-space:nowrap;font-size:12.5px;background:var(--teal2);color:#12786e}
+.disc{font-size:11.5px;color:var(--mut);text-align:center;padding:0 14px 10px;background:#fff}
+/* screening */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);padding:14px 16px;border-radius:14px;margin:8px 0;cursor:pointer;font-size:15px;transition:.2s}
+.opt:hover{border-color:var(--vio);background:var(--vio2);transform:translateX(4px)}
+.bar{height:8px;background:#ece9fb;border-radius:8px;overflow:hidden;margin:10px 0 18px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--teal));border-radius:8px;transition:.4s}
+.scale{display:flex;height:12px;border-radius:8px;overflow:hidden;margin:14px 0 4px}.scale i{flex:1}
+.pin{position:relative;height:16px}.pin b{position:absolute;top:0;transform:translateX(-50%);font-size:18px;line-height:1}
+/* breathing */
+.bwrap{display:grid;place-items:center;padding:30px 0 10px}
+.bouter{width:260px;height:260px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#dcf4f0,#ece9fb);box-shadow:0 0 0 1px #d8d1f7}
+.bcircle{width:150px;height:150px;border-radius:50%;background:linear-gradient(135deg,#8f7cff,#35d1c0);display:grid;place-content:center;text-align:center;color:#fff;box-shadow:0 10px 40px #6a5acd55;transform:scale(1)}
+.bcircle b{font-size:17px}.bcircle span{font-size:30px;font-family:Georgia,serif;line-height:1}
+.ground{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;margin:8px 0;cursor:pointer;transition:.2s}
+.ground.done{background:var(--grn2);border-color:#b7e0c8;text-decoration:line-through;color:#4a7a60}
+.ground .n{width:34px;height:34px;border-radius:10px;background:var(--vio2);color:var(--vio);display:grid;place-items:center;font-weight:700;font-family:Georgia,serif}
+/* experts */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.pro .av{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px;font-family:Georgia,serif;flex-shrink:0}
+.pro .row{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.pro h3{font-size:16.5px}.price{font-weight:700;color:var(--vio)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.slot{padding:10px;border:1px solid var(--line);background:#fff;border-radius:11px;cursor:pointer;font-size:14px}
+.slot.sel{background:var(--vio2);border-color:var(--vio);color:var(--vio);font-weight:700}
+.item{border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0;background:#fff}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.modal{position:fixed;inset:0;background:#1d1b3fa6;backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:18px;z-index:30}
+.modal.open{display:flex}.mbox{background:#fff;border-radius:22px;width:min(600px,100%);max-height:90vh;overflow:auto;padding:26px;animation:in .3s;position:relative}
+.close{position:absolute;right:16px;top:16px;border:0;background:#f0eef9;width:32px;height:32px;border-radius:50%;cursor:pointer}
+.toast{position:fixed;right:22px;bottom:22px;background:var(--ink);color:#fff;padding:13px 18px;border-radius:12px;display:none;z-index:40}.toast.show{display:block}
+.hot{display:flex;gap:14px;align-items:center}.hot .ic{width:54px;height:54px;border-radius:16px;background:var(--rose2);display:grid;place-items:center;font-size:26px}
+.hot b.n{font-family:Georgia,serif;font-size:24px;color:var(--rose)}
+/* Doctor dashboard */
+.doc-hero{background:linear-gradient(135deg,#0f7a72,#1fa89b 50%,#2a7a40);border-radius:26px;padding:30px;color:#fff;margin-bottom:0;position:relative;overflow:hidden}
+.doc-hero:after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;border:1px solid #ffffff2e;box-shadow:0 0 0 40px #ffffff0a,0 0 0 90px #ffffff07}
+.doc-hero h2{font-size:28px;margin-bottom:6px}
+.doc-hero p{color:#cdf5f1;margin:0}
+.patient-row{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;transition:.15s}
+.patient-row:last-child{border-bottom:0}
+.patient-row:hover{background:var(--bg)}
+.patient-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;flex-shrink:0;color:#fff}
+.sched-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:#fff;transition:.15s}
+.sched-row:hover{border-color:var(--teal);background:var(--teal2)}
+.sched-time{font-weight:700;color:var(--teal);font-family:Georgia,serif;font-size:16px;min-width:52px}
+.note-box{background:var(--vio2);border-radius:14px;padding:14px;margin:8px 0}
+.doc-stat .ic{background:var(--teal2)!important}
+.status-badge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:20px;font-weight:600}
+.status-badge.on{background:var(--grn2);color:#2d7d52}
+.status-badge.off{background:var(--amb2);color:#a06a12}
+
+@media(max-width:1100px){.stats,.tiles{grid-template-columns:1fr 1fr}.cols,.chatwrap{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}}
+@media(max-width:800px){
+  .side{inset:auto 0 0 0;width:100%;height:auto;flex-direction:row;padding:6px;border-radius:18px 18px 0 0}
+  .logo,.priv,.user-card,.logout-btn{display:none}
+  .nav{display:flex;overflow-x:auto;gap:2px}
+  .nav button{flex-direction:column;gap:2px;font-size:10.5px;padding:8px 10px;min-width:68px;text-align:center;margin:0}
+  .main{margin:0;padding:16px 14px 100px}
+  .hero h2{font-size:26px}
+  .sgrid,.grid3{grid-template-columns:1fr}
+  .chatcard{height:70vh}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="ic">🌿</div>
+      <div>
+        <span>medicora</span>
+        <small>Layanan Kesehatan Jiwa</small>
+      </div>
+    </div>
+    <div class="login-tabs">
+      <button class="on" onclick="switchLoginType('user')">👤 Pengguna</button>
+      <button onclick="switchLoginType('dokter')">🩺 Dokter / Psikolog</button>
+    </div>
+    <div id="loginErrMsg" class="login-err">Email atau password salah. Silakan coba lagi.</div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="email@contoh.com" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-hint" id="loginHint">
+      <b>🔐 Akun Medicora</b>
+      Masuk menggunakan akun terdaftar. Akun dokter hanya dapat dibuat atau diaktifkan oleh administrator.
+    </div>
+    <button class="btn-login" onclick="doLogin()">Masuk →</button>
+    <button type="button" id="showRegisterBtn" class="btn light" style="width:100%;margin-top:10px" onclick="showRegister()">Buat akun pengguna</button>
+    <div id="registerPanel" style="display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+      <h3 style="font-size:18px;margin-bottom:8px">Daftar akun pengguna</h3>
+      <div class="form-group"><label>Nama lengkap</label><input id="regName" autocomplete="name" maxlength="100"></div>
+      <div class="form-group"><label>Email</label><input id="regEmail" type="email" autocomplete="email"></div>
+      <div class="form-group"><label>Password (minimal 12 karakter)</label><input id="regPassword" type="password" autocomplete="new-password" minlength="12"></div>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--mut);margin:10px 0"><input id="regConsent" type="checkbox" style="width:auto;margin:2px 0 0"> Saya menyetujui pemrosesan data akun untuk penyediaan layanan Medicora. Persetujuan dan kebijakan privasi lengkap wajib dikonfigurasi sebelum menerima data kesehatan nyata.</label>
+      <button class="btn teal" style="width:100%" onclick="doRegister()">Daftar</button>
+      <button class="btn light" style="width:100%;margin-top:8px" onclick="hideRegister()">Kembali ke login</button>
+    </div>
+    <p style="text-align:center;color:var(--mut);font-size:12.5px;margin-top:16px">🔐 Data kesehatan hanya boleh digunakan setelah sistem production diverifikasi.</p>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<aside class="side" id="sidebar">
+  <div class="logo"><i>🌿</i><div>medicora<small>Layanan Kesehatan Jiwa</small></div></div>
+  <div class="user-card" id="sideUserCard">
+    <div class="av user-av" id="sideAvatar">S</div>
+    <div class="user-card-info">
+      <div class="user-card-name" id="sideUserName">Nama</div>
+      <div class="user-card-role" id="sideUserRole">Pengguna</div>
+    </div>
+  </div>
+  <div class="nav" id="nav"></div>
+  <button class="logout-btn" onclick="doLogout()">🚪 Keluar Akun</button>
+  <div class="priv">🔐 Akses terbatas. Jangan masukkan data kesehatan nyata sebelum persetujuan dan kontrol keamanan production disahkan.</div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div><h1 id="title">Beranda</h1><small id="sub"></small></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="badge">🔔 <span id="notif">2</span></div>
+      <button class="btn sm" style="background:var(--rose2);color:var(--rose);border:1px solid #f6c5cf;display:none" id="topLogout" onclick="doLogout()">Keluar</button>
+    </div>
+  </div>
+  <div class="strip" id="strip"><span>💜 Kamu tidak sendirian. Butuh bantuan segera? Hubungi layanan darurat setempat atau kunjungi IGD terdekat.</span><button onclick="go('darurat')">Bantuan Darurat</button></div>
+
+  <!-- ========== USER PAGES ========== -->
+  <section id="home" class="page on">
+    <div class="hero"><h2 id="greet">Halo 👋</h2><p>Ruang aman untuk merawat kesehatan jiwamu: curhat dengan Kora (AI pendamping), pantau mood, skrining mandiri, dan terhubung dengan psikolog atau psikiater.</p><button class="btn white" onclick="go('chat')">✨ Ngobrol dengan Kora</button> <button class="btn" style="background:#ffffff26" onclick="go('skrining')">🧭 Mulai Skrining</button></div>
+    <div class="stats" id="stats"></div>
+    <div class="cols">
+      <div class="stack">
+        <div class="card"><div class="between"><div><h3>Bagaimana perasaanmu hari ini?</h3><div class="mut">Check-in singkat membantumu mengenali pola emosi.</div></div></div><div class="moods" id="moodRow"></div></div>
+        <div class="card"><div class="between"><h3>Mood 7 Hari Terakhir</h3><span class="tag teal" id="trend"></span></div><div id="chartHome"></div><div class="mut" id="insight"></div></div>
+      </div>
+      <div class="stack">
+        <div class="card" style="text-align:center"><h3>Skor Kesejahteraan</h3><div class="ring" id="ring"></div><div class="mut" id="ringTxt"></div></div>
+        <div class="card"><h3>Sesi Berikutnya</h3><div id="nextSession"></div></div>
+        <div class="card" style="background:linear-gradient(135deg,#dcf4f0,#ece9fb);border:0"><div class="tag teal">💡 Tips hari ini</div><p id="tip" style="margin:10px 0 0"></p><button class="btn light sm" style="margin-top:10px" onclick="newTip()">Tips lain</button></div>
+      </div>
+    </div>
+    <div class="tiles">
+      <div class="card tile" onclick="go('relaks')"><div class="ic">🌿</div><h3>Relaksasi</h3><div class="mut">Latihan napas & grounding</div></div>
+      <div class="card tile" onclick="go('ahli')"><div class="ic">🧑‍⚕️</div><h3>Psikolog & Psikiater</h3><div class="mut">Booking sesi konsultasi</div></div>
+      <div class="card tile" onclick="go('mood')"><div class="ic">📈</div><h3>Mood & Jurnal</h3><div class="mut">Catat dan pahami emosi</div></div>
+      <div class="card tile" onclick="go('edukasi')"><div class="ic">📚</div><h3>Edukasi</h3><div class="mut">Belajar tentang kesehatan jiwa</div></div>
+    </div>
+  </section>
+
+  <section id="chat" class="page">
+    <div class="chatwrap">
+      <div class="card chatcard">
+        <div class="chathead"><div class="kora">✨</div><div><b style="font-size:17px">Kora</b> <span class="tag">AI Pendamping</span><div class="mut"><span class="online"></span>Online · mendengarkan tanpa menghakimi</div></div></div>
+        <div class="msgs" id="msgs"></div>
+        <div class="quick" id="quick"></div>
+        <div class="chatin"><input id="chatIn" placeholder="Ceritakan apa yang kamu rasakan..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn" onclick="sendChat()">Kirim ➤</button></div>
+        <div class="disc">Kora adalah AI pendamping, bukan pengganti psikolog/psikiater dan tidak memberi diagnosis.</div>
+      </div>
+      <div class="stack">
+        <div class="card"><h3>Mode Percakapan</h3><div class="chips" id="modes"></div><div class="mut" id="modeDesc"></div></div>
+        <div class="card"><h3>Topik Populer</h3><div class="chips"><button class="chip" onclick="quickChat('Aku merasa cemas berlebihan')">😰 Cemas</button><button class="chip" onclick="quickChat('Aku sedih terus akhir-akhir ini')">😔 Sedih</button><button class="chip" onclick="quickChat('Susah tidur belakangan ini')">🌙 Tidur</button><button class="chip" onclick="quickChat('Aku burnout dengan pekerjaanku')">🔥 Burnout</button><button class="chip" onclick="quickChat('Aku mengalami serangan panik')">💨 Panik</button></div></div>
+        <div class="card" style="background:var(--rose2);border-color:#f6c5cf"><h3 style="color:#8e2f43">Dalam Keadaan Krisis?</h3><p class="mut" style="color:#8e2f43">Kora akan mengarahkanmu ke bantuan manusia bila mendeteksi tanda bahaya.</p><button class="btn rose sm" onclick="go('darurat')">Lihat Bantuan Darurat</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="skrining" class="page"><div id="scrBody"></div></section>
+
+  <section id="mood" class="page">
+    <div class="cols">
+      <div class="card"><div class="between"><div><h3>Grafik Mood Mingguan</h3><div class="mut">Skala 1 (sangat buruk) sampai 5 (sangat baik)</div></div><button class="btn sm" onclick="openCheckin()">+ Check-in</button></div><div id="chartBig"></div></div>
+      <div class="card"><h3>Ringkasan</h3><div id="moodSum"></div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h3>Jurnal Perasaan</h3><div id="journal"></div></div>
+  </section>
+
+  <section id="relaks" class="page">
+    <div class="sgrid">
+      <div class="card" style="text-align:center"><h3>Latihan Napas 4-4-6</h3><div class="mut">Tarik 4 detik · Tahan 4 detik · Hembuskan 6 detik</div>
+        <div class="bwrap"><div class="bouter"><div class="bcircle" id="bc"><b id="bl">Siap?</b><span id="bn"></span></div></div></div>
+        <div class="mut">Siklus selesai: <b id="bcy">0</b></div><br><button class="btn teal" id="bbtn" onclick="breathe()">▶ Mulai</button></div>
+      <div class="card"><h3>Grounding 5-4-3-2-1</h3><div class="mut">Bantu tenangkan pikiran saat cemas. Ketuk tiap langkah jika sudah dilakukan.</div><div id="ground"></div><div style="margin-top:14px;padding:14px;background:var(--vio2);border-radius:14px"><b>Afirmasi:</b> <span id="aff"></span><br><button class="btn light sm" style="margin-top:8px" onclick="newAff()">Afirmasi lain</button></div></div>
+    </div>
+  </section>
+
+  <section id="ahli" class="page">
+    <div class="card"><h3>Temukan Tenaga Profesional</h3><div class="mut">Psikolog klinis dan psikiater (dokter spesialis kedokteran jiwa) — data dummy.</div><input id="proQ" placeholder="Cari nama atau topik (cemas, trauma, burnout...)" oninput="renderPros()"><div class="chips" id="proChips"></div></div>
+    <div class="grid3" id="proList"></div>
+  </section>
+
+  <section id="edukasi" class="page"><div class="card"><h3>Edukasi Kesehatan Jiwa</h3><input id="artQ" placeholder="Cari artikel..." oninput="renderArt()"></div><div class="grid3" id="artList"></div></section>
+
+  <section id="riwayat" class="page"><div class="sgrid"><div class="card"><h3>Riwayat Sesi Konsultasi</h3><div id="sesList"></div></div><div class="card"><h3>Riwayat Skrining</h3><div id="scrList"></div></div></div></section>
+
+  <section id="darurat" class="page">
+    <div class="hero" style="background:linear-gradient(135deg,#7a2a46,#e5647a)"><h2>Kamu Berharga. Bantuan Ada.</h2><p>Jika kamu atau orang di dekatmu berpikir untuk menyakiti diri, atau berada dalam bahaya sekarang, hubungi layanan di bawah ini atau datang ke IGD terdekat. Jangan menghadapinya sendirian.</p></div>
+    <div class="grid3" style="margin-top:16px">
+      <div class="card hot"><div class="ic">📞</div><div><b class="n">119 ext. 8</b><div class="mut">Layanan kesehatan jiwa (Kemenkes)</div></div></div>
+      <div class="card hot"><div class="ic">🚑</div><div><b class="n">112</b><div class="mut">Layanan darurat nasional</div></div></div>
+      <div class="card hot"><div class="ic">🏥</div><div><b class="n">IGD / RSJ</b><div class="mut">Datang ke IGD rumah sakit terdekat</div></div></div>
+    </div>
+    <div class="cols" style="margin-top:16px">
+      <div class="card"><h3>Rencana Aman Pribadi</h3><div class="mut">Isi saat kamu sedang tenang, supaya mudah dipakai saat sulit.</div>
+        <label class="mut">Tanda-tanda awal aku mulai kewalahan</label><textarea rows="2" placeholder="Contoh: sulit tidur, menarik diri dari teman"></textarea>
+        <label class="mut">Hal yang membuatku lebih tenang</label><textarea rows="2" placeholder="Contoh: mendengarkan musik, jalan sore, latihan napas"></textarea>
+        <label class="mut">Orang yang bisa kuhubungi</label><input placeholder="Nama & nomor telepon orang tepercaya">
+        <button class="btn" onclick="toast('Rencana aman disimpan (simulasi)')">Simpan Rencana</button></div>
+      <div class="card"><h3>Jika Temanmu Sedang Terpuruk</h3><ul class="mut" style="padding-left:18px;line-height:1.9"><li>Dengarkan tanpa menghakimi atau buru-buru memberi solusi.</li><li>Tanyakan langsung dan tenang apakah ia berpikir menyakiti diri.</li><li>Temani, dan bantu hubungi tenaga profesional.</li><li>Jangan tinggalkan sendirian bila ada risiko bahaya segera.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- ========== DOCTOR PAGES ========== -->
+  <section id="doc-home" class="page">
+    <div class="doc-hero">
+      <h2 id="docGreet">Selamat pagi, Dokter 👨‍⚕️</h2>
+      <p id="docHeroSub">Pantau pasien, jadwal sesi hari ini, dan catat perkembangan klinis.</p>
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn white sm" onclick="openAddPatient()">👤 Tambah Pasien</button>
+        <button class="btn sm" style="background:#ffffff26" onclick="go('doc-jadwal')">📅 Lihat Jadwal Lengkap</button>
+      </div>
+    </div>
+    <div class="stats" id="docStats" style="margin-top:18px"></div>
+    <div class="cols" style="margin-top:0">
+      <div class="stack">
+        <div class="card">
+          <div class="between"><h3>Jadwal Hari Ini</h3><span class="tag teal" id="todayDate"></span></div>
+          <div id="docSchedule"></div>
+        </div>
+        <div class="card">
+          <div class="between"><h3>Daftar Pasien Aktif</h3><button class="btn sm teal" onclick="openAddPatient()">+ Pasien Baru</button></div>
+          <div id="patientList"></div>
+          <div style="margin-top:10px;text-align:center">
+            <button class="btn light sm" onclick="go('doc-pasien')">Lihat Semua Pasien →</button>
+          </div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card" style="background:linear-gradient(135deg,#dcf4f0,#e1f4e9);border:0">
+          <div class="between" style="margin-bottom:12px">
+            <div class="tag teal">📊 Sesi per Hari — Minggu Ini</div>
+          </div>
+          <div id="docWeekChart"></div>
+          <div id="docWeekSummary" style="margin-top:4px"></div>
+        </div>
+        <div class="card">
+          <div class="between" style="margin-bottom:4px">
+            <h3>Pasien Butuh Perhatian</h3>
+            <span class="tag rose" id="alertCount"></span>
+          </div>
+          <div id="alertPatients"></div>
+        </div>
+        <div class="card">
+          <h3>Catatan Klinis Cepat</h3>
+          <select id="notePatient" style="margin-bottom:8px"><option value="">Pilih pasien...</option></select>
+          <textarea id="quickNoteText" rows="3" placeholder="Catatan observasi, perkembangan, atau rencana sesi..."></textarea>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button class="btn teal sm" style="flex:1" onclick="saveQuickNote()">Simpan Catatan</button>
+            <button class="btn light sm" onclick="openFullNote()">Catatan Lengkap</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="doc-pasien" class="page">
+    <div class="card" style="margin-bottom:16px"><div class="between"><h3>Manajemen Pasien</h3><button class="btn sm teal" onclick="openAddPatient()">+ Tambah Pasien</button></div><input placeholder="Cari pasien..." oninput="filterPatients(this.value)" style="margin-top:12px"></div>
+    <div id="fullPatientList" class="stack"></div>
+  </section>
+
+  <section id="doc-jadwal" class="page">
+    <div class="sgrid">
+      <div class="card">
+        <div class="between"><h3>Jadwal Sesi</h3><button class="btn sm" onclick="toast('Tambah sesi baru')">+ Tambah</button></div>
+        <div id="fullSchedule"></div>
+      </div>
+      <div class="card">
+        <h3>Ketersediaan</h3>
+        <div class="mut" style="margin-bottom:12px">Atur jam praktik online kamu</div>
+        <div id="availSlots"></div>
+        <button class="btn teal" style="margin-top:14px;width:100%" onclick="toast('Jadwal ketersediaan disimpan ✅')">Simpan Ketersediaan</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Doctor messaging page -->
+  <section id="doc-pesan" class="page">
+    <div class="chatwrap">
+      <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 210px);min-height:480px">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#edfaf8,#f3f0ff)">
+          <div class="between">
+            <h3 style="margin:0">Pesan Pasien</h3>
+            <select id="msgPatientSelect" style="margin:0;width:auto;padding:8px 12px;font-size:13px" onchange="switchMsgPatient(this.value)">
+              <option value="">Pilih pasien...</option>
+            </select>
+          </div>
+        </div>
+        <div class="msgs" id="docMsgs" style="flex:1;overflow-y:auto;padding:18px;background:#faf9fe;display:flex;flex-direction:column;gap:10px">
+          <p class="mut" style="text-align:center;margin-top:40px">Pilih pasien untuk memulai percakapan.</p>
+        </div>
+        <div class="chatin" style="border-top:1px solid var(--line);padding:12px 14px;background:#fff;display:flex;gap:9px">
+          <input id="docMsgIn" placeholder="Tulis pesan ke pasien..." style="margin:0;flex:1" onkeydown="if(event.key==='Enter')sendDocMsg()" disabled>
+          <button class="btn teal" onclick="sendDocMsg()" id="docMsgBtn" disabled>Kirim ➤</button>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card" id="msgPatientInfo">
+          <h3>Info Pasien</h3>
+          <p class="mut">Pilih pasien untuk melihat info singkat.</p>
+        </div>
+        <div class="card" style="background:var(--vio2);border:0">
+          <h3>Template Pesan Cepat</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+            <button class="chip" onclick="insertDocTemplate('Halo, apakah jadwal sesi kita masih sesuai?')">📅 Konfirmasi jadwal</button>
+            <button class="chip" onclick="insertDocTemplate('Bagaimana kondisi Anda hari ini setelah sesi kemarin?')">💬 Follow-up sesi</button>
+            <button class="chip" onclick="insertDocTemplate('Jangan lupa mengisi jurnal mood sebelum sesi berikutnya ya.')">📝 Pengingat jurnal</button>
+            <button class="chip" onclick="insertDocTemplate('Jika ada yang ingin dibicarakan sebelum sesi, jangan ragu menghubungi saya.')">🌿 Dukungan umum</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="doc-rekam" class="page">
+    <div class="card" style="margin-bottom:16px">
+      <h3>Rekam Medis Digital</h3>
+      <div class="mut">Jangan masukkan data kesehatan nyata sebelum seluruh kontrol keamanan dan kepatuhan diaktifkan.</div>
+      <div class="chips" style="margin-top:10px">
+        <button class="chip on">Semua</button>
+        <button class="chip" onclick="this.classList.toggle('on')">PHQ-9</button>
+        <button class="chip" onclick="this.classList.toggle('on')">GAD-7</button>
+        <button class="chip" onclick="this.classList.toggle('on')">Catatan Sesi</button>
+      </div>
+    </div>
+    <div id="medRecords" class="stack"></div>
+  </section>
+
+  <section id="doc-profil" class="page">
+    <div class="cols">
+      <div class="card">
+        <h3>Profil Profesional</h3>
+        <div style="display:flex;gap:18px;align-items:center;margin:16px 0 20px">
+          <div style="width:80px;height:80px;border-radius:24px;background:linear-gradient(135deg,#1fa89b,#4cae7c);display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff;flex-shrink:0" id="docAvatarBig">A</div>
+          <div>
+            <h2 style="font-size:22px" id="docNameBig">Nama Dokter</h2>
+            <div class="tag teal" id="docSpecBig">Spesialisasi</div>
+            <div class="mut" style="margin-top:6px" id="docExpBig">Pengalaman</div>
+          </div>
+        </div>
+        <div class="form-group"><label>Nama Lengkap & Gelar</label><input id="pNama" value="" placeholder="Nama dengan gelar"></div>
+        <div class="form-group"><label>Email</label><input id="pEmail" value="" placeholder="email@contoh.com"></div>
+        <div class="form-group"><label>Nomor SIP (Surat Izin Praktik)</label><input id="pSIP" placeholder="Nomor SIP"></div>
+        <div class="form-group"><label>Spesialisasi</label>
+          <select id="pSpec"><option>Psikolog Klinis</option><option>Psikiater</option><option>Psikolog Industri</option><option>Psikolog Anak & Remaja</option></select>
+        </div>
+        <div class="form-group"><label>Tarif per Sesi (Rp)</label><input id="pTarif" type="number" placeholder="150000"></div>
+        <div class="form-group"><label>Bio Singkat</label><textarea id="pBio" rows="3" placeholder="Ceritakan keahlian dan pendekatanmu..."></textarea></div>
+        <button class="btn teal" onclick="saveDokterProfil()">Simpan Perubahan</button>
+      </div>
+      <div class="stack">
+        <div class="card"><h3>Statistik Praktik</h3><div id="docPracticeStats"></div></div>
+        <div class="card"><h3>Spesialisasi Isu</h3><div class="chips" id="docIssues"></div></div>
+        <div class="card" style="background:var(--teal2);border-color:#b7ddd8">
+          <h3>Status Aktif</h3>
+          <div class="mut" style="margin:8px 0">Profil tampil di direktori Medicora</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="status-badge on">● Aktif Menerima Pasien</span>
+            <button class="btn sm" style="background:var(--amb);color:#fff" onclick="toast('Status diubah')">Ubah Status</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="mbox"><button class="close" onclick="closeModal()">✕</button><div id="mbody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== AUTH: Supabase-backed; no hard-coded credentials ===== */
+let currentUser = null;
+let currentLoginType = 'user';
+let medicoraClient = null;
+let authReady = false;
+
+function switchLoginType(type) {
+  currentLoginType = type;
+  const tabs = document.querySelectorAll('.login-tabs button');
+  tabs[0].classList.toggle('on', type==='user');
+  tabs[1].classList.toggle('on', type==='dokter');
+  document.getElementById('loginErrMsg').classList.remove('show');
+  const regBtn = document.getElementById('showRegisterBtn');
+  if (regBtn) regBtn.style.display = type === 'user' ? '' : 'none';
+  if (type !== 'user') hideRegister();
+  document.getElementById('loginHint').innerHTML = type === 'user'
+    ? '<b>🔐 Akun Pengguna</b>Masuk dengan akun Medicora yang sudah terdaftar.'
+    : '<b>🩺 Akun Dokter/Psikolog</b>Akun profesional harus diundang dan diverifikasi administrator.';
+}
+function showRegister(){document.getElementById('registerPanel').style.display='block';}
+function hideRegister(){document.getElementById('registerPanel').style.display='none';}
+function authError(message){
+  const el=document.getElementById('loginErrMsg');
+  el.textContent=message;el.classList.add('show');
+}
+async function loadMedicoraProfile(user, { enforceTabMatch = false } = {}){
+  const {data:profile,error}=await medicoraClient.from('profiles')
+    .select('id,display_name,role,avatar_url')
+    .eq('id',user.id).single();
+  if(error || !profile) throw new Error('Profil akun belum tersedia. Hubungi administrator.');
+  if(profile.role!=='doctor' && profile.role!=='patient'){
+    throw new Error('Role akun tidak dikenali. Hubungi administrator.');
+  }
+  const appRole=profile.role==='doctor'?'dokter':'user';
+  if(enforceTabMatch){
+    if(currentLoginType==='dokter' && appRole!=='dokter') throw new Error('Akun ini terdaftar sebagai Pengguna, bukan akun Dokter/Psikolog.');
+    if(currentLoginType==='user' && appRole!=='user') throw new Error('Akun ini terdaftar sebagai Dokter/Psikolog. Silakan pilih tab Dokter / Psikolog.');
+  } else {
+    switchLoginType(appRole);
+  }
+  let doctor={};
+  if(profile.role==='doctor'){
+    const result=await medicoraClient.from('doctor_profiles')
+      .select('specialty,years_experience,consultation_fee,focus_areas,is_accepting_patients,is_verified')
+      .eq('user_id',user.id).maybeSingle();
+    if(result.error) throw result.error;
+    if(!result.data) throw new Error('Profil dokter belum dibuat oleh administrator.');
+    doctor=result.data;
+    if(!doctor.is_verified) throw new Error('Akun profesional belum diverifikasi administrator.');
+  }
+  currentUser={
+    id:user.id,email:user.email,name:profile.display_name||user.email,
+    role:appRole,
+    avatar:(profile.display_name||'M').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase(),
+    spec:doctor.specialty||'Dokter',
+    exp:doctor.years_experience ? `${doctor.years_experience} tahun pengalaman` : '',
+    tarif:doctor.consultation_fee||0,focus:doctor.focus_areas||[]
+  };
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('strip').style.display=currentUser.role==='user'?'':'none';
+  setupApp();
+}
+async function doLogin(){
+  if(!authReady){authError('Menghubungkan layanan autentikasi. Coba lagi sebentar.');return;}
+  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  const password=document.getElementById('loginPass').value;
+  if(!email||!password){authError('Masukkan email dan password.');return;}
+  const button=document.querySelector('.btn-login');button.disabled=true;button.textContent='Memproses…';
+  try{
+    const {data,error}=await medicoraClient.auth.signInWithPassword({email,password});
+    if(error) throw error;
+    await loadMedicoraProfile(data.user, { enforceTabMatch: true });
+  }catch(e){
+    await medicoraClient.auth.signOut().catch(()=>{});
+    authError(e.message==='Invalid login credentials'?'Email atau password salah.':(e.message||'Login gagal.'));
+  }finally{button.disabled=false;button.textContent='Masuk →';}
+}
+async function doRegister(){
+  if(!authReady){authError('Layanan autentikasi belum siap.');return;}
+  const name=document.getElementById('regName').value.trim();
+  const email=document.getElementById('regEmail').value.trim().toLowerCase();
+  const password=document.getElementById('regPassword').value;
+  const consent=document.getElementById('regConsent').checked;
+  if(name.length<2||!email||password.length<12||!consent){authError('Lengkapi nama, email, password minimal 12 karakter, dan persetujuan.');return;}
+  try{
+    const {data,error}=await medicoraClient.auth.signUp({email,password,options:{data:{display_name:name}}});
+    if(error) throw error;
+    if(data.session){currentLoginType='user';await loadMedicoraProfile(data.user, { enforceTabMatch: true });}
+    else authError('Pendaftaran diterima. Periksa email untuk verifikasi sebelum login.');
+  }catch(e){authError(e.message||'Pendaftaran gagal.');}
+}
+async function doLogout(){
+  if(medicoraClient) await medicoraClient.auth.signOut();
+  currentUser=null;
+  document.getElementById('loginEmail').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginErrMsg').classList.remove('show');
+  hideRegister();
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('nav').innerHTML='';
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+}
+async function setupMedicoraAuth(){
+  try{
+    const response=await fetch('/.netlify/functions/public-config',{headers:{'Accept':'application/json'}});
+    if(!response.ok) throw new Error('Konfigurasi layanan tidak tersedia.');
+    const cfg=await response.json();
+    if(!cfg.supabaseUrl||!cfg.supabaseAnonKey) throw new Error('Supabase belum dikonfigurasi di Netlify.');
+    medicoraClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+    });
+    authReady=true;
+    const {data:{session}}=await medicoraClient.auth.getSession();
+    if(session?.user){
+      try{await loadMedicoraProfile(session.user);}
+      catch(e){await medicoraClient.auth.signOut();authError(e.message);}
+    }
+    medicoraClient.auth.onAuthStateChange(async(event,session)=>{
+      if(event==='SIGNED_OUT'){currentUser=null;document.getElementById('loginScreen').classList.remove('hidden');}
+    });
+  }catch(e){authError(e.message||'Gagal menghubungkan autentikasi.');}
+}
+window.addEventListener('DOMContentLoaded',setupMedicoraAuth);
+function setupApp() {
+  if(currentUser.role === 'user') setupUserApp();
+  else setupDoctorApp();
+}
+
+/* ===== USER APP ===== */
+const USER_PAGES = {
+  home:['🏠','Beranda','Beranda','Ringkasan kesehatan jiwamu hari ini'],
+  chat:['✨','Kora AI','Chat Kora AI','Teman bicara yang selalu ada'],
+  skrining:['🧭','Skrining','Skrining Mandiri','PHQ-9 & GAD-7 — alat penapisan, bukan diagnosis'],
+  mood:['📈','Mood & Jurnal','Mood & Jurnal','Kenali pola emosimu'],
+  relaks:['🌿','Relaksasi','Relaksasi','Latihan untuk menenangkan diri'],
+  ahli:['🧑‍⚕️','Psikolog','Psikolog & Psikiater','Konsultasi dengan profesional'],
+  edukasi:['📚','Edukasi','Edukasi','Memahami kesehatan jiwa'],
+  riwayat:['📋','Riwayat','Riwayat','Sesi dan hasil skrining'],
+  darurat:['🆘','Bantuan Darurat','Bantuan Darurat','Layanan krisis & rencana aman']
+};
+const DOC_PAGES = {
+  'doc-home':['🏠','Beranda','Beranda Dokter','Ringkasan aktivitas dan pasien hari ini'],
+  'doc-pasien':['👥','Pasien','Manajemen Pasien','Daftar dan profil pasien aktif'],
+  'doc-jadwal':['📅','Jadwal','Jadwal Sesi','Kelola sesi dan ketersediaanmu'],
+  'doc-pesan':['💬','Pesan','Pesan Pasien','Komunikasi langsung dengan pasien'],
+  'doc-rekam':['📋','Rekam Medis','Rekam Medis','Catatan klinis dan skrining pasien'],
+  'doc-profil':['⚙️','Profil','Profil Profesional','Kelola profil dan pengaturan praktikmu'],
+  darurat:['🆘','Darurat','Bantuan Darurat','Layanan krisis & rencana aman']
+};
+
+function setupUserApp() {
+  // Update sidebar
+  document.getElementById('sideAvatar').textContent = currentUser.avatar;
+  document.getElementById('sideAvatar').className = 'av user-av';
+  document.getElementById('sideUserName').textContent = currentUser.name;
+  document.getElementById('sideUserRole').textContent = 'Pengguna';
+  // Build nav
+  document.getElementById('nav').innerHTML = Object.entries(USER_PAGES).map(([k,v]) =>
+    `<button data-id="${k}" class="${k==='home'?'on':''}${k==='darurat'?' sos':''}" onclick="go('${k}')">${v[0]} ${v[1]}</button>`
+  ).join('');
+  // Show user pages, hide doc pages
+  document.querySelectorAll('[id^="doc-"]').forEach(el=>el.style.display='none');
+  // Show home
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('home').style.display='';
+  document.getElementById('home').classList.add('on');
+  document.getElementById('title').textContent='Beranda';
+  document.getElementById('sub').textContent=USER_PAGES.home[3];
+  currentPageSet = USER_PAGES;
+  initUserData();
+  loadUserData();
+  initChat();
+  initGround();
+  renderHome();
+}
+
+function setupDoctorApp() {
+  document.getElementById('sideAvatar').textContent = currentUser.avatar;
+  document.getElementById('sideAvatar').className = 'av doc-av';
+  document.getElementById('sideUserName').textContent = currentUser.name;
+  document.getElementById('sideUserRole').textContent = currentUser.spec || 'Dokter';
+  document.getElementById('nav').innerHTML = Object.entries(DOC_PAGES).map(([k,v]) =>
+    `<button data-id="${k}" class="${k==='doc-home'?'on':''}${k==='darurat'?' sos':''}" onclick="go('${k}')">${v[0]} ${v[1]}</button>`
+  ).join('');
+  // Show only doc pages
+  document.querySelectorAll('[id^="doc-"]').forEach(el=>el.style.display='');
+  initDocMessages();
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('doc-home').classList.add('on');
+  document.getElementById('title').textContent='Beranda Dokter';
+  document.getElementById('sub').textContent=DOC_PAGES['doc-home'][3];
+  document.getElementById('strip').style.display='none'; // hide user strip for doctor
+  currentPageSet = DOC_PAGES;
+  renderDoctorHome();
+}
+
+let currentPageSet = USER_PAGES;
+
+function go(id) {
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  const el = document.getElementById(id);
+  if(el) el.classList.add('on');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.id===id));
+  const p = currentPageSet[id];
+  if(p){
+    document.getElementById('title').textContent = p[2];
+    document.getElementById('sub').textContent = p[3];
+  }
+  // User pages
+  if(id==='home') renderHome();
+  if(id==='mood') renderMood();
+  if(id==='riwayat') renderHist();
+  if(id==='skrining') scrHome();
+  if(id==='ahli') renderPros();
+  if(id==='edukasi') renderArt();
+  // Doctor pages
+  if(id==='doc-home') renderDoctorHome();
+  if(id==='doc-pasien') { renderDocPatients(); setTimeout(renderAllMoodCharts, 50); }
+  if(id==='doc-jadwal') renderDocSchedule();
+  if(id==='doc-rekam') renderMedRecords();
+  if(id==='doc-profil') renderDocProfil();
+  if(id==='doc-pesan') renderDocMessages();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ===== USER DATA ===== */
+const MO=[['😞','Sangat buruk'],['😕','Kurang baik'],['😐','Biasa'],['🙂','Baik'],['😄','Sangat baik']];
+const DAYS=['Sab','Min','Sen','Sel','Rab','Kam','Jum'];
+let moods,entries,sessions,screens,breathCount,streak;
+
+function initUserData(){
+  moods=[null,null,null,null,null,null,null];
+  entries=[];
+  sessions=[];
+  screens=[];
+  breathCount=0; streak=0;
+  document.getElementById('strip').style.display='';
+}
+
+async function loadUserData(){
+  if(!medicoraClient||!currentUser?.id||currentUser.role!=='user')return;
+  const [moodRes,screenRes,apptRes]=await Promise.all([
+    medicoraClient.from('mood_entries').select('mood,tags,note,entry_date').eq('patient_id',currentUser.id).order('entry_date',{ascending:false}).limit(7),
+    medicoraClient.from('screening_results').select('instrument,score,completed_at').eq('patient_id',currentUser.id).order('completed_at',{ascending:false}).limit(20),
+    medicoraClient.from('appointments').select('doctor_id,starts_at,consultation_mode,topic,status').eq('patient_id',currentUser.id).order('starts_at',{ascending:false}).limit(30)
+  ]);
+  if(!moodRes.error){
+    moods=[null,null,null,null,null,null,null];
+    entries=(moodRes.data||[]).map(row=>({
+      day:new Date(row.entry_date+'T12:00:00').toLocaleDateString('id-ID',{weekday:'short'}),
+      v:row.mood,tags:row.tags||[],note:row.note||''
+    }));
+    (moodRes.data||[]).forEach(row=>{
+      const day=new Date(row.entry_date+'T12:00:00').getDay();
+      const idx=(day+1)%7;
+      moods[idx]=row.mood;
+    });
+  }
+  if(!screenRes.error){
+    screens=(screenRes.data||[]).map(row=>{
+      const isPhq=row.instrument==='PHQ-9';
+      const levels=isPhq?[[4,'Minimal',0],[9,'Ringan',1],[14,'Sedang',2],[19,'Cukup berat',3],[27,'Berat',3]]:[[4,'Minimal',0],[9,'Ringan',1],[14,'Sedang',2],[21,'Berat',3]];
+      const level=levels.find(x=>row.score<=x[0])||levels[levels.length-1];
+      return {t:row.instrument,s:row.score,l:level[1],c:level[2],date:new Date(row.completed_at).toLocaleDateString('id-ID')};
+    });
+  }
+  if(!apptRes.error){
+    const ids=[...new Set((apptRes.data||[]).map(a=>a.doctor_id))];
+    let doctors={};
+    if(ids.length){
+      const d=await medicoraClient.from('doctor_profiles').select('user_id,public_name,specialty').in('user_id',ids);
+      if(!d.error)(d.data||[]).forEach(x=>doctors[x.user_id]=x);
+    }
+    sessions=(apptRes.data||[]).map(a=>{
+      const doc=doctors[a.doctor_id]||{};
+      return {n:doc.public_name||'Profesional Medicora',role:doc.specialty||'Dokter/Psikolog',
+        date:new Date(a.starts_at).toLocaleDateString('id-ID'),time:new Date(a.starts_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),
+        mode:a.consultation_mode==='video'?'Video':a.consultation_mode==='chat'?'Chat':'Tatap muka',
+        status:a.status==='confirmed'?'Terjadwal':a.status==='completed'?'Selesai':a.status==='cancelled'?'Dibatalkan':a.status==='rejected'?'Ditolak':'Menunggu konfirmasi',
+        topic:a.topic||'Konsultasi'};
+    });
+  }
+  renderHome();
+}
+
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+
+/* ===== CHART ===== */
+function chart(big){
+  const W=640,H=big?260:190,L=46,R=20,T=18,B=30,pw=W-L-R,ph=H-T-B,x=i=>L+i*pw/6,y=v=>T+ph-(v-1)/4*ph;
+  let g='';for(let v=1;v<=5;v++)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#ece9fb"/><text x="${L-12}" y="${y(v)+5}" font-size="15" text-anchor="end">${MO[v-1][0]}</text>`;
+  const pts=moods.map((v,i)=>v?[x(i),y(v),v]:null).filter(Boolean);
+  const line=pts.map(p=>p[0]+','+p[1]).join(' ');
+  const area=pts.length>1?`<polygon points="${pts[0][0]},${T+ph} ${line} ${pts[pts.length-1][0]},${T+ph}" fill="url(#ga${big})"/>`:'';
+  const dots=pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#fff" stroke="#6a5acd" stroke-width="3"><title>${MO[p[2]-1][1]}</title></circle>`).join('');
+  const lb=DAYS.map((d,i)=>`<text x="${x(i)}" y="${H-8}" font-size="12.5" fill="#756f96" text-anchor="middle">${d}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%"><defs><linearGradient id="ga${big}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5acd" stop-opacity=".28"/><stop offset="1" stop-color="#6a5acd" stop-opacity="0"/></linearGradient></defs>${g}${area}<polyline points="${line}" fill="none" stroke="#6a5acd" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}${lb}</svg>`;
+}
+const vals=()=>moods.filter(Boolean);
+const avg=()=>{const v=vals();return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+function insightTxt(){
+  const v=vals();if(v.length<4)return 'Check-in lebih sering untuk melihat pola emosimu.';
+  const h=Math.floor(v.length/2),a=v.slice(0,h).reduce((s,x)=>s+x,0)/h,b=v.slice(h).reduce((s,x)=>s+x,0)/(v.length-h);
+  return b>a+.3?'📈 Mood-mu cenderung membaik dibanding awal minggu.':b<a-.3?'📉 Mood-mu cenderung menurun. Pertimbangkan bercerita ke Kora.':'➖ Mood-mu relatif stabil minggu ini.';
+}
+
+/* ===== HOME ===== */
+const TIPS=['Tidur dan bangun di jam yang sama membantu menstabilkan suasana hati.','Gerak ringan 10–15 menit sudah membantu menurunkan ketegangan.','Menamai emosi ("aku merasa cemas") dapat meredakan intensitasnya.','Batasi scroll media sosial sebelum tidur untuk kualitas tidur lebih baik.','Meminta bantuan adalah tanda kekuatan, bukan kelemahan.'];
+const AFF=['Perasaanku valid, dan aku boleh beristirahat.','Aku tidak harus sempurna untuk layak dicintai.','Perasaan ini sementara, dan aku sedang berusaha.','Aku melakukan yang terbaik dengan sumber daya yang kumiliki hari ini.'];
+let tipI=0,affI=0;
+function newTip(){tipI=(tipI+1)%TIPS.length;$('tip').textContent=TIPS[tipI]}
+function newAff(){affI=(affI+1)%AFF.length;$('aff').textContent=AFF[affI]}
+function renderHome(){
+  const h=new Date().getHours();
+  const name = currentUser ? currentUser.name.split(' ')[0] : 'Sahabat';
+  $('greet').textContent=(h<11?'Selamat pagi':h<15?'Selamat siang':h<19?'Selamat sore':'Selamat malam')+`, ${name} 👋`;
+  const phq=screens.find(s=>s.t==='PHQ-9');
+  $('stats').innerHTML=[['🔥',streak+' hari','Streak check-in','var(--amb2)'],['📅',sessions.filter(s=>s.status==='Terjadwal').length+' sesi','Sesi terjadwal','var(--vio2)'],['🧭',phq?phq.s+' · '+phq.l:'-','PHQ-9 terakhir','var(--teal2)'],['🌬️',breathCount+'×','Latihan napas minggu ini','var(--grn2)']].map(s=>`<div class="card stat"><div class="ic" style="background:${s[3]}">${s[0]}</div><div><b>${s[1]}</b><span>${s[2]}</span></div></div>`).join('');
+  const today=moods[6];
+  $('moodRow').innerHTML=MO.map((m,i)=>`<div class="mood ${today===i+1?'on':''}" onclick="openCheckin(${i+1})"><span class="e">${m[0]}</span><span>${m[1]}</span></div>`).join('');
+  $('chartHome').innerHTML=chart(0);$('insight').textContent=insightTxt();
+  const a=avg();$('trend').textContent='Rata-rata '+a.toFixed(1)+'/5';
+  const pct=a/5,C=2*Math.PI*52;
+  $('ring').innerHTML=`<svg width="130" height="130" viewBox="0 0 130 130"><defs><linearGradient id="rg"><stop offset="0" stop-color="#6a5acd"/><stop offset="1" stop-color="#1fa89b"/></linearGradient></defs><circle cx="65" cy="65" r="52" fill="none" stroke="#ece9fb" stroke-width="12"/><circle cx="65" cy="65" r="52" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}"/></svg><div><b>${Math.round(pct*100)}</b><small>dari 100</small></div>`;
+  $('ringTxt').textContent=pct>=.7?'Kondisimu tergolong baik. Terus rawat dirimu.':pct>=.5?'Cukup stabil. Perhatikan istirahat & dukungan sosial.':'Kamu sedang berat. Pertimbangkan berbicara dengan profesional.';
+  const n=sessions.find(s=>s.status==='Terjadwal');
+  $('nextSession').innerHTML=n?`<div style="margin:8px 0"><b>${n.n}</b><div class="mut">${n.role}</div></div><span class="tag">📅 ${n.date} · ${n.time}</span> <span class="tag teal">${n.mode}</span><p class="mut">Topik: ${n.topic}</p>`:`<p class="mut">Belum ada sesi terjadwal.</p><button class="btn sm" onclick="go('ahli')">Cari Profesional</button>`;
+  $('tip').textContent=TIPS[tipI];
+}
+
+/* ===== CHECK-IN ===== */
+let ciV=0,ciTags=[];
+function openCheckin(v){
+  ciV=v||0;ciTags=[];
+  openModal(`<h2>Check-in Hari Ini</h2><p class="mut">Pilih perasaanmu dan apa yang menyertainya.</p><div class="moods" id="ciM">${MO.map((m,i)=>`<div class="mood ${ciV===i+1?'on':''}" onclick="ciPick(${i+1})"><span class="e">${m[0]}</span><span>${m[1]}</span></div>`).join('')}</div><div class="chips">${['Tenang','Cemas','Lelah','Marah','Kesepian','Bersyukur','Tertekan','Semangat'].map(t=>`<button class="chip" onclick="this.classList.toggle('on');ciTog('${t}')">${t}</button>`).join('')}</div><textarea id="ciNote" rows="3" placeholder="Tulis sedikit cerita hari ini (opsional)..."></textarea><button class="btn" onclick="ciSave()">Simpan Check-in</button>`);
+}
+function ciPick(v){ciV=v;document.querySelectorAll('#ciM .mood').forEach((m,i)=>m.classList.toggle('on',i+1===v))}
+function ciTog(t){ciTags=ciTags.includes(t)?ciTags.filter(x=>x!==t):[...ciTags,t]}
+async function ciSave(){
+  if(!ciV){toast('Pilih mood terlebih dahulu');return}
+  if(!medicoraClient||!currentUser?.id){toast('Akun belum terhubung ke database.');return}
+  const note=$('ciNote').value||null;
+  const {error}=await medicoraClient.from('mood_entries').insert({
+    patient_id:currentUser.id,mood:ciV,tags:ciTags,note,entry_date:new Date().toISOString().slice(0,10)
+  });
+  if(error){toast('Check-in gagal disimpan. Coba lagi.');return}
+  if(moods[6]===null)streak++;
+  moods[6]=ciV;
+  entries.unshift({day:new Date().toLocaleDateString('id-ID',{weekday:'short'}),v:ciV,tags:ciTags,note:note||'(tanpa catatan)'});
+  closeModal();toast('Check-in tersimpan 💜');
+  if(ciV<=2)setTimeout(()=>openModal(`<h2>Terima kasih sudah jujur 💜</h2><p>Hari ini terasa berat. Mau ditemani?</p><button class="btn" onclick="closeModal();go('chat')">Ngobrol dengan Kora</button> <button class="btn light" onclick="closeModal();go('relaks')">Latihan napas</button> <button class="btn light" onclick="closeModal();go('ahli')">Bicara dengan profesional</button>`),500);
+  const page=document.querySelector('.page.on')?.id;if(page==='home')renderHome();if(page==='mood')renderMood();
+}
+function renderMood(){
+  $('chartBig').innerHTML=chart(1);const v=vals();
+  $('moodSum').innerHTML=`<div class="item"><span class="mut">Rata-rata</span><br><b style="font-size:26px;font-family:Georgia">${avg().toFixed(1)}</b> / 5</div><div class="item"><span class="mut">Hari tercatat</span><br><b style="font-size:26px;font-family:Georgia">${v.length}</b> / 7</div><p class="mut">${insightTxt()}</p>`;
+  $('journal').innerHTML=entries.map(e=>`<div class="item"><div class="between"><div><span style="font-size:26px">${MO[e.v-1][0]}</span> <b>${e.day}</b> · ${MO[e.v-1][1]}</div><div>${e.tags.map(t=>`<span class="tag">${t}</span>`).join(' ')}</div></div><p class="mut" style="margin:8px 0 0">${esc(e.note)}</p></div>`).join('');
+}
+
+/* ===== KORA CHAT ===== */
+let mode='curhat';
+const MODES={curhat:['💬 Curhat','Mendengarkan dan memvalidasi perasaanmu.'],cbt:['🧠 Reframing','Menguji pikiran negatif dengan teknik CBT.'],mindful:['🍃 Mindfulness','Latihan sadar penuh untuk menenangkan diri.']};
+function renderModes(){$('modes').innerHTML=Object.entries(MODES).map(([k,v])=>`<button class="chip ${mode===k?'on':''}" onclick="mode='${k}';renderModes()">${v[0]}</button>`).join('');$('modeDesc').textContent=MODES[mode][1]}
+function addMsg(who,html){const m=document.createElement('div');m.className='msg '+who;m.innerHTML=html;$('msgs').appendChild(m);$('msgs').scrollTop=1e5;return m}
+const act=(l,f)=>`<button class="chip" style="background:#ece9fb" onclick="${f}">${l}</button>`;
+function kora(t){
+  const s=t.toLowerCase();
+  if(/bunuh diri|mengakhiri hidup|ingin mati|pengen mati|menyakiti diri|melukai diri|self.?harm|nyilet|tidak ingin hidup|gak mau hidup|nggak mau hidup/.test(s))
+    return `Terima kasih sudah berani menceritakan ini padaku. Apa yang kamu rasakan itu serius, dan kamu tidak harus menghadapinya sendirian. 💜<br><br>Jika kamu sedang berpikir untuk menyakiti diri atau berada dalam bahaya sekarang, tolong segera hubungi bantuan atau orang yang bisa menemanimu langsung.<div class="crisis"><b>📞 119 ext. 8</b> (layanan kesehatan jiwa)<br><b>🚑 112</b> (darurat) atau IGD terdekat<br><br><button class="btn rose sm" onclick="go('darurat')">Buka Bantuan Darurat</button></div>`;
+  if(mode==='cbt')return `Mari kita uji pikiran itu bersama. Coba jawab satu per satu:<br>1️⃣ Bukti apa yang mendukung pikiran tersebut?<br>2️⃣ Bukti apa yang bertentangan dengannya?<br>3️⃣ Jika sahabatmu memikirkan hal sama, apa yang akan kamu katakan?<br><br>Ceritakan jawabanmu, nanti kita rumuskan sudut pandang yang lebih seimbang.`;
+  if(mode==='mindful')return `Mari berhenti sejenak. Rasakan kedua kakimu menyentuh lantai, lalu sebutkan 3 hal yang kamu lihat dan 2 suara yang kamu dengar sekarang. Tarik napas pelan... hembuskan lebih panjang.<div class="acts">${act('🌿 Latihan napas',"go('relaks')")}</div>`;
+  if(/panik|jantung berdebar|sesak|gemetar/.test(s))return `Serangan panik terasa menakutkan, tapi biasanya mereda dalam beberapa menit. Kamu aman. Fokus ke napas: tarik 4 hitungan, hembuskan 6 hitungan, pelan-pelan. Sebutkan 5 benda yang kamu lihat di sekitarmu.<div class="acts">${act('🌿 Napas bersama',"go('relaks')")}${act('📋 Cek GAD-7',"startScr('gad')")}</div>`;
+  if(/cemas|khawatir|gelisah|takut|overthinking|anxious/.test(s))return `Rasa cemas yang kamu ceritakan terdengar melelahkan, dan wajar bila kamu merasa begitu. Coba satu langkah kecil dulu: tarik napas 4 hitungan, tahan 4, hembuskan 6, ulangi 4 kali. Setelah itu, apa yang paling mengganggu pikiranmu saat ini?<div class="acts">${act('🌿 Latihan napas',"go('relaks')")}${act('🧭 Cek GAD-7',"startScr('gad')")}</div>`;
+  if(/sedih|depresi|hampa|kosong|menangis|putus asa|tidak berguna|nggak berguna/.test(s))return `Terima kasih sudah bercerita. Rasa sedih atau hampa itu nyata, dan kamu tidak lemah karena merasakannya. Saat energi rendah, langkah sangat kecil sudah berarti: minum air, buka jendela, atau jalan 5 menit.<div class="acts">${act('🧭 Cek PHQ-9',"startScr('phq')")}${act('🧑‍⚕️ Lihat psikolog',"go('ahli')")}</div>`;
+  if(/tidur|insomnia|begadang|mimpi buruk/.test(s))return `Tidur dan kesehatan jiwa saling memengaruhi. Beberapa hal yang bisa dicoba malam ini: jam tidur tetap, jauhkan layar 1 jam sebelum tidur, kurangi kafein setelah sore, dan lakukan latihan napas di tempat tidur.<div class="acts">${act('🌿 Napas sebelum tidur',"go('relaks')")}${act('🧑‍⚕️ Konsultasi',"go('ahli')")}</div>`;
+  if(/burnout|capek|lelah|stres|stress|kerja|kuliah|deadline|tugas/.test(s))return `Terdengar kamu menanggung beban yang besar. Kelelahan berkepanjangan bukan tanda kamu kurang tangguh, tapi sinyal bahwa tubuh dan pikiranmu butuh jeda.<div class="acts">${act('📈 Catat mood',"openCheckin()")}${act('🧑‍⚕️ Bicara dengan psikolog',"go('ahli')")}</div>`;
+  if(/marah|emosi|kesal|benci/.test(s))return `Marah adalah emosi yang valid, biasanya ada kebutuhan atau batas yang terlanggar di baliknya. Beri jeda dulu: hitung napas sebelum bereaksi. Setelah lebih tenang, coba tuliskan apa yang sebenarnya kamu butuhkan dari situasi ini.`;
+  if(/terima kasih|makasih|thanks/.test(s))return 'Sama-sama 💜 Aku senang bisa menemanimu. Ingat, kamu boleh kembali kapan saja.';
+  if(/^(halo|hai|hi|hello|selamat)/.test(s))return 'Halo! Senang kamu datang. Bagaimana perasaanmu saat ini?';
+  return 'Terima kasih sudah membagikannya. Aku mendengarkan. Bisa ceritakan lebih lanjut, seperti kapan perasaan ini mulai muncul dan apa yang biasanya memicunya?';
+}
+async function sendChat(){
+  const i=$('chatIn'),v=i.value.trim();if(!v)return;
+  if(!medicoraClient){toast('Layanan belum terhubung.');return;}
+  addMsg('me',esc(v));i.value='';
+  const t=addMsg('ai','<span class="typing"><span></span><span></span><span></span></span>');
+  try{
+    const {data:{session}}=await medicoraClient.auth.getSession();
+    const response=await fetch('/api/kora',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session?.access_token||''}`},body:JSON.stringify({message:v})});
+    const result=await response.json();
+    t.innerHTML=response.ok?esc(result.reply).replace(/\n/g,'<br>'):esc(result.error||'Kora sedang tidak tersedia.');
+  }catch(e){t.textContent='Kora sedang tidak tersedia. Silakan coba lagi nanti.';}
+  $('msgs').scrollTop=1e5;
+}
+function quickChat(t){go('chat');$('chatIn').value=t;sendChat()}
+function initChat(){
+  if(!$('msgs')) return;
+  $('msgs').innerHTML='';
+  addMsg('ai','Halo, aku <b>Kora</b> 🌿 teman bicaramu di Medicora. Kamu bebas bercerita apa saja, tanpa dihakimi. Aku bukan pengganti profesional, tapi aku bisa menemani dan membantumu menemukan langkah berikutnya.<br><br>Bagaimana perasaanmu hari ini?');
+  $('quick').innerHTML=['Aku merasa cemas berlebihan','Susah tidur belakangan ini','Aku sedih terus','Capek banget sama kerjaan','Ajari aku napas tenang'].map(q=>`<button class="chip" onclick="quickChat('${q}')">${q}</button>`).join('');
+  renderModes();
+}
+
+/* ===== SKRINING ===== */
+const OPT=['Tidak sama sekali','Beberapa hari','Lebih dari separuh hari','Hampir setiap hari'];
+const TEST={
+  phq:{t:'PHQ-9',name:'Skrining Depresi',desc:'9 pertanyaan tentang suasana hati 2 minggu terakhir.',lv:[[4,'Minimal',0],[9,'Ringan',1],[14,'Sedang',2],[19,'Cukup berat',3],[27,'Berat',3]],q:['Kurang tertarik atau bergairah melakukan sesuatu','Merasa murung, sedih, atau putus asa','Sulit tidur, sulit tidur nyenyak, atau tidur terlalu banyak','Merasa lelah atau kurang berenergi','Nafsu makan berkurang atau makan berlebihan','Merasa buruk tentang diri sendiri, merasa gagal atau mengecewakan keluarga','Sulit berkonsentrasi, misalnya saat membaca atau menonton','Bergerak atau berbicara sangat lambat, atau justru sangat gelisah','Pikiran bahwa lebih baik mati atau ingin melukai diri sendiri']},
+  gad:{t:'GAD-7',name:'Skrining Kecemasan',desc:'7 pertanyaan tentang rasa cemas 2 minggu terakhir.',lv:[[4,'Minimal',0],[9,'Ringan',1],[14,'Sedang',2],[21,'Berat',3]],q:['Merasa gugup, cemas, atau tegang','Tidak mampu menghentikan atau mengendalikan rasa khawatir','Terlalu mengkhawatirkan banyak hal','Sulit untuk santai','Sangat gelisah sehingga sulit duduk diam','Mudah kesal atau mudah marah','Merasa takut seolah akan terjadi sesuatu yang buruk']}
+};
+const LC=['teal','grn','amb','rose'],LH=['#1fa89b','#4cae7c','#e9a23b','#e5647a'];
+let sc=null;
+function scrHome(){sc=null;$('scrBody').innerHTML=`<div class="card"><h3>Pilih Skrining</h3><div class="mut">Hasil hanya gambaran awal, bukan diagnosis. Jawab sesuai kondisimu dalam 2 minggu terakhir.</div></div><div class="sgrid" style="margin-top:16px">${Object.entries(TEST).map(([k,v])=>`<div class="card"><div class="tag">${v.t}</div><h3 style="margin-top:8px">${v.name}</h3><p class="mut">${v.desc}</p><button class="btn" onclick="startScr('${k}')">Mulai</button></div>`).join('')}</div>`}
+function startScr(k){go('skrining');sc={k,i:0,a:[]};scrQ()}
+function scrQ(){
+  const T=TEST[sc.k],n=T.q.length;
+  $('scrBody').innerHTML=`<div class="card" style="max-width:720px;margin:auto"><div class="between"><span class="tag">${T.t}</span><span class="mut">${sc.i+1} dari ${n}</span></div><div class="bar"><i style="width:${sc.i/n*100}%"></i></div><p class="mut" style="margin:0">Dalam 2 minggu terakhir, seberapa sering kamu terganggu oleh:</p><h2 style="font-size:23px;margin:6px 0 12px">${T.q[sc.i]}</h2>${OPT.map((o,i)=>`<button class="opt" onclick="scrAns(${i})">${o}</button>`).join('')}${sc.i?'<button class="btn light sm" onclick="sc.i--;sc.a.pop();scrQ()">← Kembali</button>':''}</div>`;
+}
+function scrAns(v){sc.a.push(v);sc.i++;sc.i<TEST[sc.k].q.length?scrQ():scrRes()}
+async function scrRes(){
+  const T=TEST[sc.k],s=sc.a.reduce((a,b)=>a+b,0),L=T.lv.find(l=>s<=l[0]),max=T.q.length*3;
+  if(!medicoraClient||!currentUser?.id){toast('Database belum terhubung.');return;}
+  const {error}=await medicoraClient.from('screening_results').insert({patient_id:currentUser.id,instrument:T.t,answers:sc.a,score:s});
+  if(error){toast('Hasil skrining gagal disimpan. Coba lagi.');return;}
+  screens.unshift({t:T.t,s,l:L[1],c:L[2],date:new Date().toLocaleDateString('id-ID')});
+  const risk=sc.k==='phq'&&sc.a[8]>0;
+  const adv=['Skormu rendah. Pertahankan kebiasaan sehatmu dan tetap pantau mood.','Ada gejala ringan. Self-care, relaksasi, dan bercerita dengan orang tepercaya dapat membantu.','Gejala tergolong sedang. Sangat disarankan berkonsultasi dengan psikolog atau psikiater.','Gejala cukup berat. Segera jadwalkan konsultasi dengan psikiater atau psikolog klinis.'][L[2]];
+  $('scrBody').innerHTML=`<div class="card" style="max-width:720px;margin:auto;text-align:center"><span class="tag">${T.t} · Hasil</span><h2 style="font-size:54px;margin:10px 0 0;color:${LH[L[2]]}">${s}<small style="font-size:20px;color:var(--mut)"> / ${max}</small></h2><span class="tag ${LC[L[2]]}" style="font-size:15px">${L[1]}</span>
+  <div class="scale">${LH.map(c=>`<i style="background:${c}"></i>`).join('')}</div><div class="pin"><b style="left:${s/max*100}%">▲</b></div>
+  <p style="text-align:left">${adv}</p>
+  ${risk?`<div class="crisis" style="text-align:left"><b>Kami melihat kamu menjawab pertanyaan nomor 9.</b> Jika pikiran itu muncul, tolong hubungi <b>119 ext. 8</b> atau orang tepercaya, dan segera bicara dengan profesional.<br><br><button class="btn rose sm" onclick="go('darurat')">Bantuan Darurat</button></div>`:''}
+  <p class="mut" style="text-align:left;font-size:12.5px">Skrining ini alat penapisan, bukan diagnosis. Hanya tenaga profesional yang dapat mendiagnosis.</p>
+  <button class="btn" onclick="go('ahli')">Konsultasi Profesional</button> <button class="btn light" onclick="go('chat')">Bicara dengan Kora</button> <button class="btn light" onclick="scrHome()">Skrining Lain</button></div>`;
+}
+
+/* ===== RELAKSASI ===== */
+let bRun=false,bT,bI,bC=0;
+const PH=[['Tarik napas',4,1.4],['Tahan',4,1.4],['Hembuskan',6,.8]];
+function breathe(){
+  if(bRun)return stopB();
+  bRun=true;$('bbtn').textContent='⏹ Berhenti';let i=0;
+  (function step(){
+    if(!bRun)return;const[p,s,sc2]=PH[i%3],c=$('bc');
+    $('bl').textContent=p;c.style.transition=`transform ${s}s ease-in-out`;c.style.transform=`scale(${sc2})`;
+    let r=s;$('bn').textContent=r;clearInterval(bI);bI=setInterval(()=>{r--;$('bn').textContent=r>0?r:''},1000);
+    bT=setTimeout(()=>{i++;if(i%3===0){bC++;$('bcy').textContent=bC}step()},s*1000);
+  })();
+}
+function stopB(){bRun=false;clearTimeout(bT);clearInterval(bI);$('bbtn').textContent='▶ Mulai';$('bl').textContent='Selesai';$('bn').textContent='';$('bc').style.transform='scale(1)';if(bC>0){breathCount++;toast('Bagus! '+bC+' siklus selesai 🌿');bC=0;$('bcy').textContent=0}}
+const GR=[['5','hal yang bisa kamu LIHAT'],['4','hal yang bisa kamu SENTUH'],['3','suara yang bisa kamu DENGAR'],['2','aroma yang bisa kamu CIUM'],['1','rasa yang bisa kamu KECAP']];
+function initGround(){if(!$('ground'))return;$('ground').innerHTML=GR.map(g=>`<div class="ground" onclick="this.classList.toggle('done')"><div class="n">${g[0]}</div><div>Sebutkan ${g[0]} ${g[1]}</div></div>`).join('');if($('aff'))$('aff').textContent=AFF[0]}
+
+/* ===== PROFESIONAL ===== */
+const PROS=[]; // Verified doctors are loaded from Supabase.
+let pf='all',bk={};
+const PCH=[['all','Semua'],['psikolog','Psikolog'],['psikiater','Psikiater'],['kecemasan','Kecemasan'],['depresi','Depresi'],['trauma','Trauma'],['burnout','Burnout']];
+async function renderPros(){
+  if(medicoraClient){
+    const {data,error}=await medicoraClient.from('doctor_profiles')
+      .select('user_id,public_name,specialty,years_experience,consultation_fee,focus_areas')
+      .eq('is_verified',true).eq('is_accepting_patients',true);
+    if(!error)PROS.splice(0,PROS.length,...(data||[]).map((d,i)=>({
+      id:d.user_id,n:d.public_name,i:(d.public_name||'D').split(/\s+/).map(x=>x[0]).join('').slice(0,2),
+      r:(d.specialty||'').toLowerCase().includes('psikiater')?'psikiater':'psikolog',
+      t:d.specialty,f:d.focus_areas||[],rt:null,y:d.years_experience,p:d.consultation_fee,
+      c:['#6a5acd','#1fa89b','#e5647a','#4a8fe0'][i%4]
+    })));
+  }
+  $('proChips').innerHTML=PCH.map(c=>`<button class="chip ${pf===c[0]?'on':''}" onclick="pf='${c[0]}';renderPros()">${c[1]}</button>`).join('');
+  const q=($('proQ').value||'').toLowerCase();
+  $('proList').innerHTML=PROS.filter(p=>(pf==='all'||p.r===pf||p.f.includes(pf))&&(p.n+p.t+p.f.join(' ')).toLowerCase().includes(q)).map(p=>`<div class="card pro"><div class="row"><div class="av" style="background:linear-gradient(135deg,${p.c},${p.c}aa)">${p.i}</div><div><h3>${p.n}</h3><div class="mut">${p.t} · ${p.y} th pengalaman</div></div></div><div style="margin-bottom:10px">${p.f.map(f=>`<span class="tag">${f}</span>`).join(' ')}</div><div class="between"><div>${p.rt?`⭐ ${p.rt}<br>`:""}<span class="price">Rp${p.p.toLocaleString('id-ID')}</span></div><button class="btn" onclick="openBook('${p.id}')">Booking</button></div></div>`).join('')||'<p class="mut">Tidak ada hasil.</p>';
+}
+function openBook(id){
+  const p=PROS.find(x=>x.id===id);if(!p)return toast('Profil profesional tidak tersedia.');bk={id,t:'',m:'Video'};
+  openModal(`<h2>Booking Sesi</h2><div class="item" style="display:flex;gap:12px;align-items:center"><div class="pro"><div class="av" style="background:${p.c};width:50px;height:50px;font-size:17px;border-radius:16px">${p.i}</div></div><div><b>${p.n}</b><div class="mut">${p.t}</div></div></div>
+  <b>Format</b><div class="chips">${['Video','Chat','Tatap muka'].map((m,i)=>`<button class="chip ${i?'':'on'}" onclick="bk.m='${m}';document.querySelectorAll('#bkm .chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">${m}</button>`).join('')}</div>
+  <b>Tanggal</b><select id="bkd">${[1,2,3,4,5,6,7].map(offset=>{const d=new Date();d.setDate(d.getDate()+offset);const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return `<option value="${iso}">${d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</option>`}).join('')}</select>
+  <b>Jam</b><div class="slots">${['09:00','11:00','13:00','15:00','17:00','19:00'].map(t=>`<button class="slot" onclick="document.querySelectorAll('.slot').forEach(x=>x.classList.remove('sel'));this.classList.add('sel');bk.t='${t}'">${t}</button>`).join('')}</div>
+  <b>Yang ingin dibicarakan</b><textarea id="bkn" rows="2" placeholder="Opsional, misal: sering cemas saat bekerja"></textarea>
+  <div class="item between"><b>Total</b><span class="price" style="font-size:20px">Rp${p.p.toLocaleString('id-ID')}</span></div><p class="mut" style="font-size:12.5px">Data konsultasi hanya boleh dikirim setelah sistem penyimpanan aman aktif.</p><button class="btn" onclick="confirmBook()">Bayar & Konfirmasi</button>`);
+  document.querySelector('#mbody .chips').id='bkm';
+}
+async function confirmBook(){
+  if(!bk.t)return toast('Pilih jam terlebih dahulu');
+  const p=PROS.find(x=>x.id===bk.id);if(!p)return toast('Profil profesional tidak tersedia.');const startsAt=new Date(`${$('bkd').value}T${bk.t}:00`);
+  if(startsAt<=new Date())return toast('Pilih waktu yang akan datang.');
+  const {error}=await medicoraClient.from('appointments').insert({
+    patient_id:currentUser.id,doctor_id:p.id,starts_at:startsAt.toISOString(),
+    consultation_mode:bk.m==='Video'?'video':bk.m==='Chat'?'chat':'in_person',topic:$('bkn').value||null
+  });
+  if(error)return toast('Permintaan booking gagal dikirim.');
+  closeModal();toast('Permintaan konsultasi dikirim. Menunggu konfirmasi dokter.');
+  go('riwayat');
+}
+
+/* ===== EDUKASI ===== */
+const ART=[
+  ['Kecemasan','Kenali Gangguan Kecemasan','5 menit','Cemas itu normal, tetapi bisa menjadi gangguan bila berlebihan, sulit dikendalikan, dan mengganggu aktivitas sehari-hari. Gejalanya dapat berupa jantung berdebar, otot tegang, sulit tidur, dan pikiran yang terus berputar.','Penanganan yang efektif antara lain terapi kognitif-perilaku (CBT), latihan relaksasi, dan bila perlu obat dari psikiater.'],
+  ['Depresi','Depresi Bukan Sekadar Sedih','6 menit','Depresi ditandai suasana hati murung atau hilangnya minat selama minimal dua minggu, disertai perubahan tidur, nafsu makan, energi, dan konsentrasi. Ini kondisi medis, bukan kelemahan karakter.','Bantuan profesional dan dukungan orang terdekat membuat pemulihan sangat mungkin.'],
+  ['Stres Kerja','Burnout: Tanda dan Cara Memulihkan','4 menit','Burnout ditandai kelelahan emosional, sinis terhadap pekerjaan, dan menurunnya rasa pencapaian. Berbeda dari lelah biasa, istirahat singkat sering belum cukup memulihkannya.','Tetapkan batas kerja, delegasikan, dan bicarakan beban kerja. Bila berlanjut, konsultasikan ke psikolog.'],
+  ['Panik','Menghadapi Serangan Panik','4 menit','Serangan panik datang tiba-tiba dengan jantung berdebar, sesak, gemetar, dan rasa takut luar biasa. Puncaknya biasanya dalam beberapa menit lalu mereda.','Ingatkan diri bahwa ini akan lewat, atur napas panjang saat menghembuskan, dan gunakan teknik grounding 5-4-3-2-1.'],
+  ['Tidur','Tidur dan Kesehatan Jiwa','5 menit','Gangguan tidur dapat memperburuk kecemasan dan depresi, begitu pula sebaliknya. Kebersihan tidur yang baik adalah fondasi pemulihan.','Jam tidur konsisten, kamar gelap dan tenang, serta batasi kafein dan layar sebelum tidur.'],
+  ['Dukungan','Cara Mendampingi Teman yang Terpuruk','5 menit','Cukup hadir dan mendengarkan sering lebih berarti daripada nasihat. Hindari kalimat seperti "kurang bersyukur" atau "pikirkan yang positif saja".','Tanyakan kabar dengan tulus, tawarkan bantuan konkret, dan dorong mencari profesional bila perlu.'],
+  ['Mitos','Mitos: Ke Psikolog Berarti "Gila"','3 menit','Berkonsultasi ke psikolog atau psikiater sama wajarnya dengan ke dokter untuk sakit fisik. Banyak orang datang untuk stres, relasi, atau pengembangan diri.','Mencari bantuan lebih awal biasanya membuat pemulihan lebih cepat.']
+];
+function renderArt(){
+  const q=($('artQ').value||'').toLowerCase();
+  $('artList').innerHTML=ART.map((a,i)=>({a,i})).filter(o=>o.a.join(' ').toLowerCase().includes(q)).map(o=>`<div class="card tile" onclick="openArt(${o.i})"><span class="tag teal">${o.a[0]}</span><h3 style="margin-top:10px">${o.a[1]}</h3><p class="mut">⏱ ${o.a[2]} baca</p><b style="color:var(--vio)">Baca →</b></div>`).join('');
+}
+function openArt(i){const a=ART[i];openModal(`<span class="tag teal">${a[0]}</span><h2 style="margin:10px 0">${a[1]}</h2><p>${a[3]}</p><p>${a[4]}</p><div class="item" style="background:var(--vio2);border:0"><b>Kapan perlu bantuan profesional?</b><br><span class="mut">Bila gejala berlangsung lebih dari 2 minggu, mengganggu aktivitas, atau muncul pikiran menyakiti diri.</span></div><button class="btn" onclick="closeModal();go('ahli')">Cari Profesional</button> <button class="btn light" onclick="toast('Artikel disimpan')">♡ Simpan</button>`)}
+
+/* ===== RIWAYAT ===== */
+function renderHist(){
+  $('sesList').innerHTML=sessions.map(s=>`<div class="item"><div class="between"><div><b>${s.n}</b><div class="mut">${s.role}</div></div><span class="tag ${s.status==='Selesai'?'grn':'amb'}">${s.status}</span></div><p class="mut" style="margin:8px 0 0">📅 ${s.date} · ⏰ ${s.time} · ${s.mode}<br>💬 ${esc(s.topic)}</p>${s.status==='Terjadwal'?'<br><button class="btn sm" onclick="go(\'chat\')">Chat Kora sebelum sesi</button>':''}</div>`).join('');
+  $('scrList').innerHTML=screens.map(s=>`<div class="item between"><div><span class="tag">${s.t}</span><div class="mut" style="margin-top:6px">${s.date}</div></div><div style="text-align:right"><b style="font-size:24px;font-family:Georgia">${s.s}</b><br><span class="tag ${LC[s.c]}">${s.l}</span></div></div>`).join('');
+}
+
+/* ===== DOCTOR DASHBOARD ===== */
+const DOC_PATIENTS = [];
+const DOC_SCHEDULE_TODAY = [];
+
+function renderDoctorHome() {
+  const h = new Date().getHours();
+  const greeting = h<11?'Selamat pagi':h<15?'Selamat siang':h<19?'Selamat sore':'Selamat malam';
+  const docFirst = currentUser.name.split(',')[0].replace('dr. ','').replace('dr.','');
+  $('docGreet').textContent = `${greeting}, ${docFirst} 👨‍⚕️`;
+  const d = new Date();
+  $('todayDate').textContent = d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
+  // Stats
+  $('docStats').innerHTML = [
+    ['🧑‍🤝‍🧑',String(DOC_PATIENTS.length),'Pasien Terhubung','var(--teal2)'],
+    ['📅',DOC_SCHEDULE_TODAY.length,'Sesi Hari Ini','var(--vio2)'],
+    ['⚠️',String(DOC_PATIENTS.filter(p=>p.risk==='high'||p.risk==='medium').length),'Perlu Perhatian','var(--rose2)'],
+    ['⭐','—','Rating Rata-rata','var(--amb2)']
+  ].map(s=>`<div class="card stat doc-stat"><div class="ic" style="background:${s[3]}">${s[0]}</div><div><b>${s[1]}</b><span>${s[2]}</span></div></div>`).join('');
+  // Schedule
+  $('docSchedule').innerHTML = DOC_SCHEDULE_TODAY.map(s=>`
+    <div class="sched-row">
+      <div class="sched-time">${s.time}</div>
+      <div style="flex:1">
+        <b>${s.patient}</b>
+        <div class="mut">${s.topic} · ${s.mode} · ${s.dur}</div>
+      </div>
+      <button class="btn sm teal" onclick="toast('Memulai sesi ${s.patient}')">Mulai</button>
+    </div>`).join('');
+  // Patients (short list)
+  $('patientList').innerHTML = DOC_PATIENTS.slice(0,4).map(p=>`
+    <div class="patient-row" onclick="go('doc-pasien')">
+      <div class="patient-av" style="background:${p.color}">${p.av}</div>
+      <div style="flex:1">
+        <b>${p.name}</b>
+        <div class="mut">${p.diag}</div>
+      </div>
+      <span class="tag ${p.status==='Aktif'?'teal':'amb'}">${p.status}</span>
+    </div>`).join('');
+  // Week chart
+  renderDocWeekChart();
+  // Week summary
+  $('docWeekSummary').innerHTML = `
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">
+      <div><b style="font-size:22px;font-family:Georgia">12</b><div class="mut" style="font-size:12px">Sesi selesai</div></div>
+      <div><b style="font-size:22px;font-family:Georgia">8h</b><div class="mut" style="font-size:12px">Waktu terapi</div></div>
+      <div><b style="font-size:22px;font-family:Georgia">2</b><div class="mut" style="font-size:12px">PHQ-9 baru</div></div>
+    </div>
+    <div class="mut" style="font-size:12px;margin-top:8px">Data ringkasan akan muncul setelah sesi dan rekam medis terhubung.</div>`;
+  // Alert patients
+  const highRisk = DOC_PATIENTS.filter(p=>p.risk==='high');
+  const medRisk = DOC_PATIENTS.filter(p=>p.risk==='medium');
+  const atRisk = [...highRisk, ...medRisk];
+  if($('alertCount')) $('alertCount').textContent = atRisk.length + ' pasien';
+  $('alertPatients').innerHTML = atRisk.map(p=>`
+    <div class="item" style="border-color:${p.risk==='high'?'#f6c5cf':'#f7dfa5'};background:${p.risk==='high'?'var(--rose2)':'var(--amb2)'}">
+      <div class="between">
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="patient-av" style="background:${p.color};width:36px;height:36px;border-radius:50%;font-size:14px">${p.av}</div>
+          <div><b>${p.name}</b><div class="mut" style="color:${p.risk==='high'?'#8e2f43':'#a06a12'}">PHQ-9: ${p.phq} · <span style="font-weight:600">${p.risk==='high'?'Risiko Tinggi':'Risiko Sedang'}</span></div></div>
+        </div>
+        <button class="btn sm ${p.risk==='high'?'rose':''}" style="${p.risk==='medium'?'background:var(--amb);color:#fff':''}" onclick="go('doc-pesan');setTimeout(()=>{switchMsgPatient('${p.name}');$('msgPatientSelect').value='${p.name}'},100)">Hubungi</button>
+      </div>
+      <p class="mut" style="margin:8px 0 0;color:${p.risk==='high'?'#8e2f43':'#a06a12'};font-size:12.5px">📋 ${p.notes}</p>
+    </div>`).join('') || '<p class="mut">Tidak ada pasien yang memerlukan perhatian segera. ✅</p>';
+  // Populate quick note patient select
+  const sel = $('notePatient');
+  if(sel) sel.innerHTML = '<option value="">Pilih pasien...</option>' + DOC_PATIENTS.map(p=>`<option value="${p.name}">${p.name}</option>`).join('');
+}
+
+function renderDocPatients(query='') {
+  const q = query.toLowerCase();
+  const filtered = DOC_PATIENTS.filter(p=>p.name.toLowerCase().includes(q)||p.diag.toLowerCase().includes(q));
+  $('fullPatientList').innerHTML = filtered.map(p=>`
+    <div class="card">
+      <div class="between" style="margin-bottom:12px">
+        <div style="display:flex;gap:14px;align-items:center">
+          <div class="patient-av" style="background:${p.color};width:52px;height:52px;border-radius:16px;font-size:19px">${p.av}</div>
+          <div>
+            <h3 style="font-size:17px">${p.name}</h3>
+            <div class="mut">${p.age} tahun · ${p.diag}</div>
+          </div>
+        </div>
+        <span class="tag ${p.status==='Aktif'?'teal':'amb'}">${p.status}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px">
+        <div class="note-box" style="text-align:center;background:var(--vio2)"><div class="mut">PHQ-9</div><b style="font-size:20px;color:var(--vio)">${p.phq}</b></div>
+        <div class="note-box" style="text-align:center;background:var(--teal2)"><div class="mut">GAD-7</div><b style="font-size:20px;color:var(--teal)">${p.gad}</b></div>
+        <div class="note-box" style="text-align:center;background:${p.risk==='high'?'var(--rose2)':p.risk==='medium'?'var(--amb2)':'var(--grn2)'}">
+          <div class="mut">Risiko</div><b style="font-size:14px;color:${p.risk==='high'?'var(--rose)':p.risk==='medium'?'var(--amb)':'var(--grn)'}">${p.risk==='high'?'Tinggi':p.risk==='medium'?'Sedang':'Rendah'}</b>
+        </div>
+      </div>
+      <div class="mut" style="font-size:12.5px;margin-bottom:8px">
+        📅 Sesi terakhir: <b>${p.lastSess}</b> &nbsp;·&nbsp; 🔜 Sesi berikut: <b>${p.nextSess}</b>
+      </div>
+      <div style="background:var(--bg);border-radius:12px;padding:8px 10px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <span class="mut" style="font-size:12px">Tren Mood 7 Hari</span>
+          <span class="tag" style="font-size:11px">${p.moodTrend||'Stabil'}</span>
+        </div>
+        <div id="chart_${p.av.replace(/\s/g,'')}"></div>
+      </div>
+      <div class="mut" style="font-size:12px;margin-bottom:10px;padding:8px 10px;background:var(--vio2);border-radius:10px">📋 ${p.notes}</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn sm teal" onclick="openSessionNote('${p.name}')">📋 Catat Sesi</button>
+        <button class="btn sm" onclick="toast('Jadwal dengan ${p.name}')">📅 Jadwalkan</button>
+        <button class="btn sm light" onclick="go('doc-pesan');setTimeout(()=>{switchMsgPatient('${p.name}');$('msgPatientSelect').value='${p.name}'},100)">💬 Pesan</button>
+      </div>
+    </div>`).join('');
+}
+function filterPatients(q){renderDocPatients(q)}
+function renderAllMoodCharts(){
+  DOC_PATIENTS.forEach(p=>{
+    const id='chart_'+p.av.replace(/\s/g,'');
+    if($(id)) renderPatientMoodChart(id, p.moodData||[3,3,2,3,4,3,4]);
+  });
+}
+
+function renderDocSchedule() {
+  $('fullSchedule').innerHTML = `
+    <div style="margin-bottom:14px">
+      <div class="chips">
+        <button class="chip on">Hari Ini</button>
+        <button class="chip" onclick="this.classList.toggle('on')">Minggu Ini</button>
+        <button class="chip" onclick="this.classList.toggle('on')">Bulan Ini</button>
+      </div>
+    </div>
+    ${DOC_SCHEDULE_TODAY.map((s,i)=>`
+    <div class="sched-row" style="border-radius:14px">
+      <div class="sched-time">${s.time}</div>
+      <div style="flex:1">
+        <b>${s.patient}</b>
+        <div class="mut">${s.topic} · ${s.mode} · ${s.dur}</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn sm teal" onclick="toast('Memulai: ${s.patient}')">Mulai</button>
+        <button class="btn sm light" onclick="toast('Batalkan sesi')">Batalkan</button>
+      </div>
+    </div>`).join('')}`;
+  const days = ['Sen','Sel','Rab','Kam','Jum','Sab'];
+  const hours = ['08:00','09:00','10:00','11:00','13:00','14:00','15:00','16:00','17:00'];
+  $('availSlots').innerHTML = hours.map(h=>`
+    <div style="display:flex;align-items:center;gap:8px;margin:4px 0">
+      <span style="min-width:46px;color:var(--mut);font-size:13px">${h}</span>
+      ${days.map(d=>`<button class="chip ${(h==='09:00'||h==='10:00'||h==='14:00'||h==='16:00')?'on':''}" style="font-size:11px;padding:4px 7px" onclick="this.classList.toggle('on')">${d}</button>`).join('')}
+    </div>`).join('');
+}
+
+function renderMedRecords() {
+  $('medRecords').innerHTML = DOC_PATIENTS.map(p=>`
+    <div class="card">
+      <div class="between" style="margin-bottom:10px">
+        <div style="display:flex;gap:12px;align-items:center">
+          <div class="patient-av" style="background:${p.color};width:40px;height:40px;border-radius:50%;font-size:15px">${p.av}</div>
+          <div><b>${p.name}</b><div class="mut">${p.diag}</div></div>
+        </div>
+        <button class="btn sm light" onclick="toast('Unduh rekam medis ${p.name}')">⬇ Unduh</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="note-box" style="flex:1;min-width:120px;background:var(--vio2)">
+          <div class="mut" style="font-size:11.5px">PHQ-9 Terakhir</div>
+          <b style="color:var(--vio)">${p.phq} / 27</b> · <span class="tag" style="font-size:11px">${p.phq<=4?'Minimal':p.phq<=9?'Ringan':p.phq<=14?'Sedang':'Berat'}</span>
+        </div>
+        <div class="note-box" style="flex:1;min-width:120px;background:var(--teal2)">
+          <div class="mut" style="font-size:11.5px">GAD-7 Terakhir</div>
+          <b style="color:var(--teal)">${p.gad} / 21</b> · <span class="tag teal" style="font-size:11px">${p.gad<=4?'Minimal':p.gad<=9?'Ringan':p.gad<=14?'Sedang':'Berat'}</span>
+        </div>
+        <div class="note-box" style="flex:2;min-width:200px">
+          <div class="mut" style="font-size:11.5px">Catatan Klinis Terakhir</div>
+          <div style="font-size:13.5px">${p.notes}</div>
+        </div>
+      </div>
+      <div class="mut" style="font-size:12px;margin-top:8px">Sesi terakhir: ${p.lastSess} &nbsp;|&nbsp; <span style="color:var(--vio)">Lihat 12 catatan sesi</span></div>
+    </div>`).join('');
+}
+
+function renderDocProfil() {
+  if(!currentUser) return;
+  $('docNameBig').textContent = currentUser.name;
+  $('docSpecBig').textContent = currentUser.spec || 'Spesialisasi';
+  $('docExpBig').textContent = currentUser.exp || '';
+  $('docAvatarBig').textContent = currentUser.avatar;
+  $('pNama').value = currentUser.name;
+  $('pEmail').value = currentUser.email;
+  $('pTarif').value = currentUser.tarif || '';
+  const specs = ['Psikolog Klinis','Psikiater','Psikolog Industri','Psikolog Anak & Remaja'];
+  const sel = $('pSpec');
+  for(let o of sel.options) o.selected = o.value === currentUser.spec;
+  $('pBio').value = `Praktisi berpengalaman di bidang ${currentUser.spec} dengan fokus pada ${(currentUser.focus||[]).join(', ')}.`;
+  $('docPracticeStats').innerHTML = `
+    <div class="item between"><span class="mut">Total Pasien</span><b>0</b></div>
+    <div class="item between"><span class="mut">Sesi Selesai</span><b>0</b></div>
+    <div class="item between"><span class="mut">Rating</span><b>—</b></div>
+    <div class="item between"><span class="mut">Bergabung sejak</span><b>Jan 2024</b></div>`;
+  $('docIssues').innerHTML = (currentUser.focus||['kecemasan']).map(f=>`<button class="chip on" onclick="this.classList.toggle('on')">${f}</button>`).join('')+'<button class="chip" onclick="toast(\'Tambah topik\')">+ Tambah</button>';
+}
+function saveDokterProfil(){
+  currentUser.name = $('pNama').value;
+  $('sideUserName').textContent = currentUser.name;
+  $('docNameBig').textContent = currentUser.name;
+  toast('Profil belum tersimpan. Integrasi update profil menunggu endpoint aman.');
+}
+
+/* ===== DOCTOR: WEEKLY CHART ===== */
+function renderDocWeekChart() {
+  const el = $('docWeekChart');
+  if (!el) return;
+  const W=400, H=160, L=36, R=16, T=14, B=28, pw=W-L-R, ph=H-T-B;
+  const data = [0,0,0,0,0,0,0]; // placeholder sampai agregasi appointment diaktifkan
+  const days = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+  const max = Math.max(1, ...data);
+  const x = i => L + i * pw/6;
+  const y = v => T + ph - (v/max)*ph;
+  let bars = data.map((v,i) => `<rect x="${x(i)-14}" y="${y(v)}" width="28" height="${ph-(y(v)-T)}" rx="7" fill="url(#dg)" opacity="${i===3?1:.7}"/><text x="${x(i)}" y="${y(v)-5}" text-anchor="middle" font-size="11.5" fill="#1fa89b" font-weight="600">${v}</text>`).join('');
+  let lb = days.map((d,i) => `<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="#756f96">${d}</text>`).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%"><defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fa89b"/><stop offset="1" stop-color="#4cae7c" stop-opacity=".5"/></linearGradient></defs>${bars}${lb}</svg>`;
+}
+
+/* ===== DOCTOR: MOOD TREND PER PATIENT ===== */
+function renderPatientMoodChart(containerId, data) {
+  const el = $(containerId);
+  if (!el) return;
+  const W=320, H=90, L=10, R=10, T=10, B=20, pw=W-L-R, ph=H-T-B;
+  const max=5;
+  const x = i => L + i * pw/(data.length-1);
+  const y = v => T + ph - (v/max)*ph;
+  const pts = data.map((v,i) => `${x(i)},${y(v)}`).join(' ');
+  const area = `<polygon points="${x(0)},${T+ph} ${pts} ${x(data.length-1)},${T+ph}" fill="url(#mg)"/>`;
+  const dots = data.map((v,i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#fff" stroke="#6a5acd" stroke-width="2.5"/>`).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%"><defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5acd" stop-opacity=".25"/><stop offset="1" stop-color="#6a5acd" stop-opacity="0"/></linearGradient></defs>${area}<polyline points="${pts}" fill="none" stroke="#6a5acd" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg>`;
+}
+
+/* ===== DOCTOR: MESSAGES ===== */
+const DOC_MESSAGES = {};
+
+let currentMsgPatient = '';
+
+function initDocMessages() {
+  const sel = $('msgPatientSelect');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Pilih pasien...</option>' +
+    DOC_PATIENTS.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+}
+
+function renderDocMessages() {
+  initDocMessages();
+}
+
+function switchMsgPatient(name) {
+  currentMsgPatient = name;
+  const inp = $('docMsgIn');
+  const btn = $('docMsgBtn');
+  if (!name) {
+    $('docMsgs').innerHTML = '<p class="mut" style="text-align:center;margin-top:40px">Pilih pasien untuk memulai percakapan.</p>';
+    $('msgPatientInfo').innerHTML = '<h3>Info Pasien</h3><p class="mut">Pilih pasien untuk melihat info singkat.</p>';
+    if(inp){ inp.disabled=true; inp.placeholder='Tulis pesan ke pasien...'; }
+    if(btn) btn.disabled=true;
+    return;
+  }
+  if(inp){ inp.disabled=false; inp.placeholder=`Tulis pesan ke ${name.split(' ')[0]}...`; }
+  if(btn) btn.disabled=false;
+
+  // Render messages
+  const msgs = DOC_MESSAGES[name] || [];
+  const container = $('docMsgs');
+  if (msgs.length === 0) {
+    container.innerHTML = '<p class="mut" style="text-align:center;margin-top:40px">Belum ada percakapan. Mulai kirim pesan.</p>';
+  } else {
+    container.innerHTML = msgs.map(m =>
+      `<div class="msg ${m.from==='doctor'?'me':'ai'}" style="max-width:78%">
+        ${esc(m.text)}
+        <div style="font-size:11px;opacity:.6;margin-top:4px;text-align:${m.from==='doctor'?'right':'left'}">${m.time}</div>
+      </div>`
+    ).join('');
+  }
+  container.scrollTop = 1e5;
+
+  // Render patient info panel
+  const p = DOC_PATIENTS.find(x => x.name === name);
+  if (p) {
+    $('msgPatientInfo').innerHTML = `
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+        <div class="patient-av" style="background:${p.color};width:44px;height:44px;border-radius:14px;font-size:16px">${p.av}</div>
+        <div><b>${p.name}</b><div class="mut">${p.diag}</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+        <div class="note-box" style="background:var(--vio2);text-align:center;padding:10px">
+          <div class="mut" style="font-size:11px">PHQ-9</div>
+          <b style="color:var(--vio)">${p.phq}</b>
+        </div>
+        <div class="note-box" style="background:var(--teal2);text-align:center;padding:10px">
+          <div class="mut" style="font-size:11px">GAD-7</div>
+          <b style="color:var(--teal)">${p.gad}</b>
+        </div>
+      </div>
+      <div class="mut" style="font-size:12px">🔜 Sesi berikut: <b>${p.nextSess}</b></div>
+      <button class="btn sm teal" style="margin-top:10px;width:100%" onclick="go('doc-rekam')">📋 Lihat Rekam Medis</button>`;
+  }
+}
+
+function sendDocMsg() {
+  const inp = $('docMsgIn');
+  const v = inp ? inp.value.trim() : '';
+  if (!v || !currentMsgPatient) return;
+  if (!DOC_MESSAGES[currentMsgPatient]) DOC_MESSAGES[currentMsgPatient] = [];
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  DOC_MESSAGES[currentMsgPatient].push({from:'doctor', text:v, time});
+  inp.value = '';
+  const container = $('docMsgs');
+  const msgEl = document.createElement('div');
+  msgEl.className = 'msg me';
+  msgEl.style.maxWidth = '78%';
+  msgEl.innerHTML = `${esc(v)}<div style="font-size:11px;opacity:.6;margin-top:4px;text-align:right">${time}</div>`;
+  container.appendChild(msgEl);
+  container.scrollTop = 1e5;
+}
+
+function saveQuickNote() {
+  const p = $('notePatient') ? $('notePatient').value : '';
+  const t = $('quickNoteText') ? $('quickNoteText').value.trim() : '';
+  if (!p) { toast('Pilih pasien terlebih dahulu'); return; }
+  if (!t) { toast('Tulis catatan terlebih dahulu'); return; }
+  $('quickNoteText').value = '';
+  toast('Penyimpanan catatan memerlukan koneksi database.');
+}
+function openFullNote() {
+  const p = $('notePatient') ? $('notePatient').value : '';
+  if (!p) { toast('Pilih pasien terlebih dahulu'); return; }
+  openSessionNote(p);
+}
+
+function insertDocTemplate(text) {
+  const inp = $('docMsgIn');
+  if (inp && !inp.disabled) { inp.value = text; inp.focus(); }
+  else toast('Pilih pasien terlebih dahulu');
+}
+
+/* ===== DOCTOR: SESSION NOTES MODAL ===== */
+function openSessionNote(patient) {
+  openModal(`
+    <h2 style="margin-bottom:4px">📋 Catatan Sesi</h2>
+    <div class="mut" style="margin-bottom:16px">Pasien: <b>${patient}</b></div>
+    <div class="form-group"><label>Tanggal Sesi</label><input type="date" id="noteDate" value="${new Date().toISOString().split('T')[0]}"></div>
+    <div class="form-group"><label>Observasi Klinis</label><textarea id="noteObs" rows="3" placeholder="Kondisi pasien saat sesi, afek, perilaku..."></textarea></div>
+    <div class="form-group"><label>Intervensi yang Dilakukan</label><textarea id="noteInt" rows="3" placeholder="Teknik CBT, mindfulness, psikoedukasi..."></textarea></div>
+    <div class="form-group"><label>Rencana Tindak Lanjut</label><textarea id="notePlan" rows="2" placeholder="PR pasien, topik sesi berikutnya..."></textarea></div>
+    <div class="form-group"><label>Skor PHQ-9 Hari Ini</label><input type="number" id="notePhq" min="0" max="27" placeholder="0–27"></div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn teal" style="flex:1" onclick="toast('Fitur catatan klinis belum diaktifkan.');closeModal()">Simpan Catatan</button>
+      <button class="btn light" style="flex:1" onclick="toast('Draft lokal tidak disimpan ke server.');closeModal()">Simpan Draft</button>
+    </div>`);
+}
+
+/* ===== DOCTOR: ADD PATIENT MODAL ===== */
+function openAddPatient() {
+  openModal(`
+    <h2 style="margin-bottom:4px">👤 Tambah Pasien Baru</h2>
+    <div class="mut" style="margin-bottom:16px">Isi data dasar pasien untuk memulai rekam medis.</div>
+    <div class="form-group"><label>Nama Lengkap</label><input id="npNama" placeholder="Nama pasien"></div>
+    <div class="form-group"><label>Usia</label><input type="number" id="npUmur" placeholder="Usia dalam tahun" min="1" max="120"></div>
+    <div class="form-group"><label>Diagnosis Awal</label>
+      <select id="npDiag"><option>Gangguan Kecemasan Umum</option><option>Depresi Mayor</option><option>PTSD</option><option>Gangguan Panik</option><option>Gangguan Mood</option><option>Lainnya</option></select>
+    </div>
+    <div class="form-group"><label>Nomor Telepon / WhatsApp</label><input id="npPhone" placeholder="+62..."></div>
+    <div class="form-group"><label>Catatan Awal</label><textarea id="npNote" rows="3" placeholder="Keluhan utama, latar belakang singkat..."></textarea></div>
+    <button class="btn teal" style="width:100%;margin-top:4px" onclick="toast('Pendaftaran pasien harus melalui relasi pasien-dokter terverifikasi.');closeModal()">Daftarkan Pasien</button>`);
+}
+
+/* ===== UTIL ===== */
+function openModal(h){$('mbody').innerHTML=h;$('modal').classList.add('open')}
+function closeModal(){$('modal').classList.remove('open')}
+function toast(x){const t=$('toast');t.textContent=x;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+</script>
+</body>
+</html>

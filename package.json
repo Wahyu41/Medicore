@@ -1,0 +1,13 @@
+{
+  "name": "medicora-production",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "netlify dev",
+    "check:functions": "node --check netlify/functions/public-config.mjs && node --check netlify/functions/kora.mjs"
+  },
+  "devDependencies": {
+    "netlify-cli": "^23.0.0"
+  }
+}
